@@ -62,8 +62,8 @@ struct GameRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(game.name).textStyle(.headline)
-                if let year = game.firstReleaseDate?.year {
-                    Text(String(year)).textStyle(.caption, color: .textSecondary)
+                if let release = game.releaseLabel {
+                    Text(release).textStyle(.caption, color: .textSecondary)
                 }
                 if !game.platforms.isEmpty {
                     Text(game.platforms.map(\.shortName).joined(separator: ", "))

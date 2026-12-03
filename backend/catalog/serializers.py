@@ -25,6 +25,16 @@ class GameSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "cover_image_id", "first_release_date", "platforms"]
 
 
+class NewsGameSerializer(GameSerializer):
+    release_precision = serializers.SerializerMethodField()
+
+    class Meta(GameSerializer.Meta):
+        fields = GameSerializer.Meta.fields + ["release_precision"]
+
+    def get_release_precision(self, game):
+        return precision_name(game.release_precision)
+
+
 def translated(items):
     return [{"id": item.pk, "name": item.name_fr} for item in items if item.name_fr]
 

@@ -14,7 +14,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from . import igdb
-from .models import Company, Franchise, Game, Genre
+from .models import Company, Franchise, Game, Genre, ReleaseDate
 from .services import GameNotFound, _base_fields, _image, save_platforms
 
 PAGE_SIZE = 30
@@ -37,6 +37,8 @@ LIST_FIELDS = (
     "version_parent,version_title,genres.name,themes,"
     "platforms.name,platforms.abbreviation,platforms.platform_logo.image_id;"
 )
+
+NEWS_FIELDS = LIST_FIELDS.removesuffix(";") + ",release_dates.date,release_dates.date_format;"
 
 
 def _ids(values):
@@ -87,19 +89,33 @@ def load_games(ids):
     return [found[pk] for pk in ids if pk in found]
 
 
-def _page(body, page, ttl, adult=True):
+def _page(body, page, ttl, adult=True, fields=LIST_FIELDS):
     """Une page de résultats. Renvoie (jeux, page suivante ou None)."""
-    body = f"{LIST_FIELDS} {body} limit {PAGE_SIZE}; offset {(page - 1) * PAGE_SIZE};"
+    body = f"{fields} {body} limit {PAGE_SIZE}; offset {(page - 1) * PAGE_SIZE};"
     key = "games:" + hashlib.sha256(f"{adult}{body}".encode()).hexdigest()
     cached = cache.get(key)
     if cached is None:
         rows = igdb.query("games", body)
         kept = [r for r in rows if adult or EROTIC_THEME not in r.get("themes", [])]
         save_list(kept)
-        cached = ([r["id"] for r in kept], page + 1 if len(rows) == PAGE_SIZE else None)
+        cached = ({r["id"]: _precision(r) for r in kept}, page + 1 if len(rows) == PAGE_SIZE else None)
         cache.set(key, cached, ttl)
-    ids, next_page = cached
-    return load_games(ids), next_page
+    precisions, next_page = cached
+    games = load_games(precisions)
+    for game in games:
+        game.release_precision = precisions[game.pk]
+    return games, next_page
+
+
+def _precision(row):
+    """Précision de `first_release_date` : IGDB met le 31 décembre quand il ne connaît que l'année."""
+    formats = [
+        r.get("date_format", ReleaseDate.Precision.TBD)
+        for r in row.get("release_dates", [])
+        if r.get("date") == row.get("first_release_date")
+    ]
+    # Sans date correspondante, seule l'année est sûre.
+    return min(formats, default=ReleaseDate.Precision.YEAR)
 
 
 def search_games(text, page):
@@ -176,7 +192,7 @@ def news(genre_ids, platform_id, upcoming, page):
     if platform_id:
         where += f" & platforms = ({int(platform_id)})"
     order = "asc" if upcoming else "desc"
-    return _page(f"where {where}; sort first_release_date {order};", page, 6 * HOUR, adult=False)
+    return _page(f"where {where}; sort first_release_date {order};", page, 6 * HOUR, False, NEWS_FIELDS)
 
 
 def _timestamp(day):

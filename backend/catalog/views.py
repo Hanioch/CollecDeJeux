@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 
 from . import lists
 from .models import Franchise, Genre, Platform
-from .serializers import CompanySerializer, GameDetailSerializer, GameSerializer, PlatformSerializer, translated
+from .serializers import CompanySerializer, GameDetailSerializer, GameSerializer, NewsGameSerializer, PlatformSerializer, translated
 from .services import get_game
 
 
@@ -22,9 +22,9 @@ def page_number(request):
     return integer(request, "page", 1, maximum=300)
 
 
-def paged(result):
+def paged(result, serializer=GameSerializer):
     games, next_page = result
-    return Response({"results": GameSerializer(games, many=True).data, "next_page": next_page})
+    return Response({"results": serializer(games, many=True).data, "next_page": next_page})
 
 
 class GenresView(APIView):
@@ -84,5 +84,6 @@ class NewsView(APIView):
             raise ValidationError({"period": ["Valeurs possibles : recent, upcoming."]})
         genres = Genre.objects.filter(userprofile__user=request.user).values_list("pk", flat=True)
         return paged(
-            lists.news(list(genres), integer(request, "platform"), period == "upcoming", page_number(request))
+            lists.news(list(genres), integer(request, "platform"), period == "upcoming", page_number(request)),
+            NewsGameSerializer,
         )

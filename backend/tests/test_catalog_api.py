@@ -135,8 +135,15 @@ def test_news_uses_favorites_and_hides_erotic(client, user, fake):
     assert [g["id"] for g in data["results"]] == [1]
     body = fake.calls[0][1]
     assert "genres = (12)" in body and "platforms = (130)" in body and "asc" in body
+    assert data["results"][0]["release_precision"] == "year"
     assert client.get(URL + "news?period=x").status_code == 400
     assert client.get(URL + "news?platform=1;").status_code == 400
+
+
+def test_news_gives_the_precision_of_the_date(client, fake):
+    dates = [{"date": 100, "date_format": 4}, {"date": 200, "date_format": 2}, {"date": 200, "date_format": 1}]
+    fake.answers["games"] = [row(1, first_release_date=200, release_dates=dates)]
+    assert client.get(URL + "news").data["results"][0]["release_precision"] == "month"
 
 
 def test_genres_are_french_only(client):

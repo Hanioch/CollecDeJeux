@@ -30,6 +30,7 @@ struct MainTabs: View {
     @State private var selection: AppTab = .search
     @State private var library: Library
     @State private var follows: Follows
+    @State private var profile: Profile
     private let api: APIClient
 
     /// Créée à chaque connexion : la collection d'un compte ne reste pas pour le suivant.
@@ -37,6 +38,7 @@ struct MainTabs: View {
         self.api = api
         _library = State(initialValue: Library(api: api))
         _follows = State(initialValue: Follows(api: api))
+        _profile = State(initialValue: Profile(api: api))
     }
 
     var body: some View {
@@ -55,6 +57,7 @@ struct MainTabs: View {
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .environment(library)
         .environment(follows)
+        .environment(profile)
         .task { await library.load() }
         .task { await follows.load() }
         .alert("Action impossible", isPresented: Binding { failure != nil } set: { if !$0 { library.error = nil; follows.error = nil } }) {
@@ -71,7 +74,7 @@ struct MainTabs: View {
         case .search: SearchView(api: api)
         case .collection: CollectionView(api: api)
         case .planning: PlanningView(api: api)
-        default: TabRoot(tab: tab)
+        case .news: NewsView(api: api)
         }
     }
 }
@@ -106,21 +109,5 @@ struct TabBar: View {
         .background(Color.tabBar, ignoresSafeAreaEdges: .bottom)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
-    }
-}
-
-/// Contenu provisoire des Nouveautés.
-private struct TabRoot: View {
-    let tab: AppTab
-
-    var body: some View {
-        Screen(tab.title) {
-            ScrollView {
-                EmptyState(
-                    icon: tab.icon, title: "Aucune sortie à afficher",
-                    message: "Choisis tes genres favoris pour voir leurs sorties."
-                )
-            }
-        }
     }
 }

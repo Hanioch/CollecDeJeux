@@ -19,6 +19,11 @@ nonisolated struct Game: Codable, Hashable, Identifiable, Sendable {
     let coverImageId: String
     let firstReleaseDate: Day?
     let platforms: [Platform]
+    /// Seulement dans les Nouveautés, où la date exacte compte.
+    var releasePrecision: DatePrecision?
+
+    /// « 19 mai 2015 » dans les Nouveautés, « 2015 » ailleurs.
+    var releaseLabel: String? { firstReleaseDate?.label(releasePrecision ?? .year) }
 }
 
 nonisolated struct Page<Item: Decodable & Sendable>: Decodable, Sendable {

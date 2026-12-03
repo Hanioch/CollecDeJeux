@@ -46,6 +46,26 @@ struct FlowLayout: Layout {
     }
 }
 
+/// Option qui se coche et se décoche.
+struct ChipToggle: View {
+    let label: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Button { isOn.toggle() } label: {
+            Text(label)
+                .textStyle(.headline, color: isOn ? .onAccent : .textPrimary)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .frame(minHeight: Spacing.touchTarget)
+                .background(isOn ? Color.collection : .surfaceRaised, in: .rect(cornerRadius: Radius.card))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
 /// Choix exclusif parmi un nombre variable d'options : plateforme, édition.
 struct ChipChoice<Value: Hashable>: View {
     let options: [(value: Value, label: String)]
@@ -54,18 +74,7 @@ struct ChipChoice<Value: Hashable>: View {
     var body: some View {
         FlowLayout {
             ForEach(options, id: \.value) { option in
-                let isSelected = option.value == selection
-                Button { selection = option.value } label: {
-                    Text(option.label)
-                        .textStyle(.headline, color: isSelected ? .onAccent : .textPrimary)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .frame(minHeight: Spacing.touchTarget)
-                        .background(isSelected ? Color.collection : .surfaceRaised, in: .rect(cornerRadius: Radius.card))
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                ChipToggle(label: option.label, isOn: Binding { option.value == selection } set: { _ in selection = option.value })
             }
         }
     }

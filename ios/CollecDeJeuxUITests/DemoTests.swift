@@ -258,6 +258,45 @@ final class DemoTests: XCTestCase {
         keep("e6 ouvert")
     }
 
+    @MainActor func testNews() throws {
+        _ = try signIn()
+        app.buttons["Nouveautés"].firstMatch.tap()
+        let rows = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS '202'"))
+        XCTAssert(rows.firstMatch.waitForExistence(timeout: 20))
+        sleep(3)
+        keep("f1 récentes")
+        app.buttons["Tous les genres"].tap()
+        XCTAssert(app.buttons["Jeu de rôle"].waitForExistence(timeout: 10))
+        app.buttons["Jeu de rôle"].tap()
+        app.buttons["Plateforme"].tap()
+        keep("f2 genres")
+        let save = app.buttons["Enregistrer"]
+        if !save.isHittable { app.swipeUp() }
+        save.tap()
+        XCTAssert(app.buttons["2 genres"].waitForExistence(timeout: 10))
+        app.buttons["À venir"].tap()
+        sleep(4)
+        keep("f3 à venir")
+        app.buttons["Toutes les plateformes"].tap()
+        XCTAssert(app.buttons["Switch 2"].waitForExistence(timeout: 10))
+        app.buttons["Switch 2"].tap()
+        keep("f4 plateformes")
+        app.buttons["Terminé"].tap()
+        sleep(4)
+        keep("f5 switch 2")
+        for _ in 0..<8 { app.swipeUp(velocity: .fast) }
+        sleep(3)
+        keep("f6 suite")
+        rows.allElementsBoundByIndex.first { $0.isHittable }?.tap()
+        XCTAssert(app.scrollViews.buttons["Envie"].waitForExistence(timeout: 10))
+
+        app.terminate()
+        app.launch()
+        app.buttons["Nouveautés"].firstMatch.tap()
+        XCTAssert(app.buttons["2 genres"].waitForExistence(timeout: 10))
+        XCTAssert(app.buttons["Switch 2"].exists)
+    }
+
     @MainActor private func openStudio(from field: XCUIElement) {
         type("elden ring", in: field)
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Elden Ring'")).firstMatch

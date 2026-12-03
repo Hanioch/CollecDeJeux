@@ -8,16 +8,26 @@ struct GameList: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(pager.games) { game in
-                    NavigationLink(value: game) { GameRow(game: game) }
-                        .buttonStyle(.plain)
-                        // Tâche détachée de la ligne : défiler vite n'annule pas le chargement.
-                        .onAppear { Task { await pager.loadMoreIfNeeded(after: game) } }
+                    NavigationLink(value: game) {
+                        GameRow(game: game)
+                            .padding(.vertical, 14)
+                            .overlay(alignment: .bottom) {
+                                if game.id != pager.games.last?.id {
+                                    Rectangle().fill(Color.separatorLine).frame(height: 1)
+                                }
+                            }
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    // Tâche détachée de la ligne : défiler vite n'annule pas le chargement.
+                    .onAppear { Task { await pager.loadMoreIfNeeded(after: game) } }
                 }
                 footer
             }
-            .padding(Spacing.gutter)
+            .padding(.horizontal, Spacing.gutter)
+            .padding(.bottom, Spacing.gutter)
         }
         .scrollDismissesKeyboard(.immediately)
     }
