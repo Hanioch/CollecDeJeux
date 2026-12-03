@@ -54,6 +54,8 @@ class RefreshSerializer(TokenRefreshSerializer):
 class AppleSerializer(serializers.Serializer):
     identity_token = serializers.CharField(max_length=5000)
     nonce = serializers.CharField(max_length=255)
+    # Absent des anciennes versions de l'app.
+    authorization_code = serializers.CharField(max_length=1000, required=False, allow_blank=True)
 
 
 class ResetRequestSerializer(serializers.Serializer):

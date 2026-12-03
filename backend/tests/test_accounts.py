@@ -169,3 +169,73 @@ def test_mail_failure_is_not_shown(api, user, monkeypatch):
 
     monkeypatch.setattr("accounts.services.send_mail", fail)
     assert post(api, "auth/password-reset", email=user.email).status_code == 204
+
+
+@pytest.fixture
+def apple_key(settings, tmp_path, monkeypatch):
+    """Clé .p8 de test et faux serveur Apple."""
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    path = tmp_path / "AuthKey.p8"
+    path.write_bytes(
+        key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+    )
+    settings.APPLE_TEAM_ID, settings.APPLE_KEY_ID, settings.APPLE_PRIVATE_KEY_PATH = "TEAM", "KEY", str(path)
+    calls = []
+
+    class Answer:
+        def __init__(self, status, body):
+            self.status_code, self.ok, self.body = status, status == 200, body
+
+        def json(self):
+            return self.body
+
+    def fake_post(url, data, timeout):
+        calls.append((url, data))
+        secret = jwt.decode(data["client_secret"], key.public_key(), algorithms=["ES256"], audience=apple.ISSUER)
+        assert secret["iss"] == "TEAM" and secret["sub"] == "test.app"
+        assert jwt.get_unverified_header(data["client_secret"])["kid"] == "KEY"
+        if url.endswith("/auth/token"):
+            return Answer(200, {"refresh_token": "rt-" + data["code"]})
+        return Answer(200, {})
+
+    monkeypatch.setattr(apple.requests, "post", fake_post)
+    return calls
+
+
+def test_apple_access_is_revoked_with_the_account(api, apple_token, apple_key):
+    first = post(api, "auth/apple", identity_token=apple_token(), nonce="n", authorization_code="c1")
+    user = User.objects.get(apple_sub="001")
+    assert user.apple_refresh_token == "rt-c1"
+    # Un jeton déjà gardé n'est pas remplacé.
+    post(api, "auth/apple", identity_token=apple_token(), nonce="n", authorization_code="c2")
+    assert len(apple_key) == 1
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {first.data['access']}")
+    assert client.delete(URL + "me").status_code == 204
+    url, data = apple_key[-1]
+    assert url == "https://appleid.apple.com/auth/revoke" and data["token"] == "rt-c1"
+    assert not User.objects.filter(apple_sub="001").exists()
+
+
+def test_apple_failures_never_block(api, apple_token, apple_key, monkeypatch):
+    def down(*args, **kwargs):
+        raise apple.requests.ConnectionError("hors ligne")
+
+    monkeypatch.setattr(apple.requests, "post", down)
+    first = post(api, "auth/apple", identity_token=apple_token(), nonce="n", authorization_code="c1")
+    assert first.status_code == 201
+    user = User.objects.get(apple_sub="001")
+    user.apple_refresh_token = "rt"
+    user.save()
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {first.data['access']}")
+    assert client.delete(URL + "me").status_code == 204
+
+
+def test_apple_without_key_keeps_nothing(api, apple_token, settings):
+    settings.APPLE_PRIVATE_KEY_PATH = ""
+    post(api, "auth/apple", identity_token=apple_token(), nonce="n", authorization_code="c1")
+    assert User.objects.get(apple_sub="001").apple_refresh_token == ""

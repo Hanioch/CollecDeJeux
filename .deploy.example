@@ -1,0 +1,7 @@
+# Copie ce fichier en .deploy (jamais commité) et remplis-le.
+# Alias SSH défini dans ~/.ssh/config, par exemple « collessio ».
+DEPLOY_HOST=collessio
+# Dossier de l'application sur le serveur.
+DEPLOY_PATH=/home/UTILISATEUR/collessio
+# Environnement Python créé par le panneau (affiché en haut de la page de l'application).
+DEPLOY_VENV=/home/UTILISATEUR/virtualenv/collessio/3.11

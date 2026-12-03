@@ -132,17 +132,11 @@ dans l'environnement : voir le début de `ios/CollecDeJeuxUITests/DemoTests.swif
 ## Chaque jour
 
 `.venv/bin/python manage.py daily_tasks` met à jour les sorties des studios et consoles suivis.
-En production, à confier à cron.
+`backup_database` copie la base et garde 30 jours de copies. En production, les deux sont confiés à cron.
 
 ## Mise en production
 
-Pas encore faite. Il restera à :
-
-- mettre l'adresse réelle (HTTPS) dans `API_BASE_URL`, ligne **Release** ;
-- garder `DJANGO_DEBUG=0`, régler `DJANGO_ALLOWED_HOSTS` et `NUM_PROXIES`, lancer `collectstatic` ;
-- configurer l'envoi des e-mails (`EMAIL_*`, `DEFAULT_FROM_EMAIL`, SPF et DKIM du domaine) ;
-- renseigner `CONTACT_EMAIL` et `PUBLISHER_NAME`, affichés sur les pages Confidentialité et Assistance (`/confidentialite`, `/assistance`, `/suppression-du-compte`) ;
-- planifier `daily_tasks`.
+Voir [MISE-EN-LIGNE.md](MISE-EN-LIGNE.md). Chaque mise à jour : `./deploy.sh`.
 
 ## Si ça coince
 

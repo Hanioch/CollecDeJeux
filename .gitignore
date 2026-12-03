@@ -9,3 +9,6 @@ backend/staticfiles/
 xcuserdata/
 DerivedData/
 build/
+backend/sauvegardes/
+*.p8
+.deploy

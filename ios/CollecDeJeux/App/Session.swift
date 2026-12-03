@@ -47,9 +47,12 @@ final class Session {
     }
 
     /// `nonce` est la valeur brute ; Apple a reçu `Self.hash(nonce)`.
-    func signInWithApple(token: String, nonce: String) async throws {
+    /// `code` permet au serveur de révoquer l'accès chez Apple si le compte est supprimé.
+    func signInWithApple(token: String, nonce: String, code: String? = nil) async throws {
+        var body = ["identity_token": token, "nonce": nonce]
+        body["authorization_code"] = code
         try await authenticate(
-            "auth/apple", ["identity_token": token, "nonce": nonce],
+            "auth/apple", body,
             refusal: "Apple n'a pas pu confirmer ton identité. Réessaie."
         )
     }

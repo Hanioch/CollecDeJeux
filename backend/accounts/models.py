@@ -22,6 +22,8 @@ class User(AbstractUser):
     email = models.EmailField("adresse e-mail", unique=True)
     # Identifiant stable fourni par Sign in with Apple (claim « sub »).
     apple_sub = models.CharField(max_length=255, unique=True, null=True, blank=True)
+    # Sert seulement à révoquer l'accès chez Apple quand le compte est supprimé.
+    apple_refresh_token = models.CharField(max_length=1000, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []

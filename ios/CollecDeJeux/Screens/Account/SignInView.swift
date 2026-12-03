@@ -103,7 +103,10 @@ struct SignInView: View {
             case .success(let authorization):
                 guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
                       let token = credential.identityToken else { throw Self.appleFailure }
-                try await session.signInWithApple(token: String(decoding: token, as: UTF8.self), nonce: nonce)
+                try await session.signInWithApple(
+                    token: String(decoding: token, as: UTF8.self), nonce: nonce,
+                    code: credential.authorizationCode.map { String(decoding: $0, as: UTF8.self) }
+                )
             case .failure(let error):
                 // Fenêtre refermée : rien à signaler.
                 if (error as? ASAuthorizationError)?.code != .canceled { throw Self.appleFailure }

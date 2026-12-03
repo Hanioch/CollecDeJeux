@@ -79,6 +79,7 @@ class AppleView(PublicView):
         if user:
             if not user.is_active:
                 return Response({"detail": "Compte désactivé."}, status=status.HTTP_401_UNAUTHORIZED)
+            keep_apple_token(user, data.get("authorization_code"))
             return Response(tokens(user))
         email = claims.get("email")
         if not email:
@@ -93,8 +94,16 @@ class AppleView(PublicView):
                 {"detail": "Un compte existe déjà avec cette adresse. Connecte-toi par e-mail.", "code": "email_taken"},
                 status=status.HTTP_409_CONFLICT,
             )
+        keep_apple_token(user, data.get("authorization_code"))
         # L'app propose alors de choisir genres et consoles.
         return Response({**tokens(user), "created": True}, status=status.HTTP_201_CREATED)
+
+
+def keep_apple_token(user, code):
+    """Le code ne sert qu'une fois et vit cinq minutes : on garde le jeton qu'il donne."""
+    if code and not user.apple_refresh_token and (token := apple.refresh_token(code)):
+        user.apple_refresh_token = token
+        user.save(update_fields=["apple_refresh_token"])
 
 
 class ResetRequestView(PublicView):
@@ -131,4 +140,6 @@ class MeView(RetrieveUpdateDestroyAPIView):
         return UserProfile.objects.get_or_create(user=self.request.user)[0]
 
     def perform_destroy(self, profile):
+        if profile.user.apple_refresh_token:
+            apple.revoke(profile.user.apple_refresh_token)
         profile.user.delete()
