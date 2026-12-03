@@ -10,24 +10,38 @@ final class Library {
     /// Dernier échec, à montrer puis à effacer.
     var error: String?
     private let api: APIClient
-    /// Compte les changements locaux : un chargement lancé avant eux ne les écrase pas.
+    /// Échec du premier chargement, affiché à la place de la collection.
+    private(set) var loadError: String?
+    /// Compte les débuts et fins d'envoi : une réponse lue pendant un envoi est relue.
     private var changes = 0
+    private var isSending = 0
+    private var isLoading = false
 
     init(api: APIClient) {
         self.api = api
     }
 
     func load() async {
-        let before = changes
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        loadError = nil
         do {
-            async let items: [CollectionItem] = api.get("collection")
-            async let wishes: [WishlistItem] = api.get("wishlist")
-            let loaded = try await (items, wishes)
-            guard before == changes else { return }
-            (self.items, self.wishes) = loaded
-            hasLoaded = true
+            while true {
+                let before = changes
+                async let items: [CollectionItem] = api.get("collection")
+                async let wishes: [WishlistItem] = api.get("wishlist")
+                let loaded = try await (items, wishes)
+                if before == changes, isSending == 0 {
+                    (self.items, self.wishes) = loaded
+                    hasLoaded = true
+                    return
+                }
+                try await Task.sleep(for: .milliseconds(300))
+            }
+        } catch is CancellationError {
         } catch {
-            if !(error is CancellationError) { self.error = error.localizedDescription }
+            if hasLoaded { self.error = error.localizedDescription } else { loadError = error.localizedDescription }
         }
     }
 
@@ -107,6 +121,11 @@ final class Library {
 
     private func send(_ request: () async throws -> Void, undo: () -> Void) async {
         changes += 1
+        isSending += 1
+        defer {
+            changes += 1
+            isSending -= 1
+        }
         do {
             try await request()
         } catch {

@@ -42,6 +42,8 @@ struct GalleryView: View {
                         .overlay(alignment: .topTrailing) {
                             StatusBadge(status: game.id == 2 ? .playing : .done).padding(6)
                         }
+                } label: { _ in
+                    Text("PS5").textStyle(.caption, color: .textSecondary)
                 }
             }
             .padding(.vertical, Spacing.gutter)

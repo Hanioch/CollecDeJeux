@@ -63,6 +63,7 @@ struct MainTabs: View {
     @ViewBuilder private func root(_ tab: AppTab) -> some View {
         switch tab {
         case .search: SearchView(api: api)
+        case .collection: CollectionView(api: api)
         default: TabRoot(tab: tab)
         }
     }
@@ -115,18 +116,16 @@ private struct TabRoot: View {
 
     private var emptyTitle: String {
         switch tab {
-        case .search: ""
+        case .search, .collection: ""
         case .news: "Aucune sortie à afficher"
-        case .collection: "Ta collection est vide"
         case .planning: "Rien de prévu"
         }
     }
 
     private var emptyMessage: String {
         switch tab {
-        case .search: ""
+        case .search, .collection: ""
         case .news: "Choisis tes genres favoris pour voir leurs sorties."
-        case .collection: "Ajoute un jeu depuis la recherche."
         case .planning: "Suis un studio ou une console pour voir ses sorties à venir."
         }
     }

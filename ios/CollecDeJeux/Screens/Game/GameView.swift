@@ -45,6 +45,7 @@ struct GameView: View {
             }
         }
         .task { if detail == nil { await load() } }
+        .task { if !library.hasLoaded { await library.load() } }
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .add: CopyForm(game: game, editions: detail?.editions ?? [])

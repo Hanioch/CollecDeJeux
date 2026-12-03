@@ -1,0 +1,205 @@
+import SwiftUI
+
+struct CollectionView: View {
+    let api: APIClient
+
+    private enum Route: Hashable { case stats }
+
+    @Environment(Library.self) private var library
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var section = Shelf.Section.all
+    @State private var platformID: Int?
+    @AppStorage("collectionSort") private var sort = Shelf.Sort.added
+    @State private var showsFilters = false
+
+    private var shelf: Shelf {
+        var shelf = Shelf(items: library.items, wishes: library.wishes)
+        // Le dernier jeu de la console filtrée a pu partir : le filtre tombe avec lui.
+        if shelf.platforms.contains(where: { $0.id == platformID }) { shelf.platformID = platformID }
+        return shelf
+    }
+
+    var body: some View {
+        let shelf = shelf
+        Screen("Collection") {
+            if library.hasLoaded { tabs(shelf) }
+        } content: {
+            ScrollView {
+                if library.hasLoaded {
+                    LazyVStack(spacing: 20) {
+                        summary(shelf)
+                        content(shelf)
+                    }
+                    .padding(.bottom, 24)
+                } else if let error = library.loadError {
+                    LoadFailure(message: error) { Task { await library.load() } }
+                } else {
+                    ProgressView().tint(.textSecondary).frame(maxWidth: .infinity).padding(48)
+                }
+            }
+            .refreshable { await library.load() }
+        }
+        .task { if !library.hasLoaded { await library.load() } }
+        .gameDestinations(api: api)
+        .navigationDestination(for: Route.self) { _ in StatsView(api: api) }
+        .sheet(isPresented: $showsFilters) {
+            ShelfOptions(platforms: shelf.platforms, platformID: $platformID, sort: $sort)
+        }
+    }
+
+    /// Cinq colonnes égales. En très grand texte, la rangée défile.
+    @ViewBuilder private func tabs(_ shelf: Shelf) -> some View {
+        if typeSize.isAccessibilitySize {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(Shelf.Section.allCases) { tab($0, count: shelf.count($0)) }
+                }
+                .padding(.horizontal, Spacing.gutter)
+            }
+            .scrollIndicators(.hidden)
+            .flatScroll()
+            .padding(.horizontal, -Spacing.gutter)
+        } else {
+            HStack(spacing: 6) {
+                ForEach(Shelf.Section.allCases) { tab($0, count: shelf.count($0)).frame(maxWidth: .infinity) }
+            }
+        }
+    }
+
+    private func tab(_ tab: Shelf.Section, count: Int) -> some View {
+        let isSelected = tab == section
+        return Button { section = tab } label: {
+            VStack(spacing: 1) {
+                Text(String(count)).textStyle(.headline, color: isSelected ? .onAccent : .textPrimary)
+                Text(tab.title).textStyle(.caption, color: isSelected ? .onAccent : .textSecondary)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, typeSize.isAccessibilitySize ? 14 : 4)
+            .padding(.vertical, 6)
+            .frame(maxWidth: typeSize.isAccessibilitySize ? nil : .infinity, minHeight: 52)
+            .background(
+                isSelected ? (tab == .wishes ? Color.wish : .collection) : .surfaceRaised,
+                in: .rect(cornerRadius: Radius.card)
+            )
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(tab.title), \(count)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func summary(_ shelf: Shelf) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(counted(library.items.count, "jeu", "jeux")).textStyle(.title)
+            Text("\(shelf.donePercent) % finis, \(counted(library.wishes.count, "envie", "envies"))")
+                .textStyle(.body, color: .textSecondary)
+            FlowLayout(spacing: 20) {
+                NavigationLink(value: Route.stats) { link("Statistiques", icon: "chart.bar") }
+                if !shelf.platforms.isEmpty {
+                    Button { showsFilters = true } label: {
+                        link(optionsLabel(shelf), icon: "line.3.horizontal.decrease")
+                    }
+                    .accessibilityLabel("Filtrer et trier : \(optionsLabel(shelf))")
+                }
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Spacing.gutter)
+    }
+
+    private func link(_ text: String, icon: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon).accessibilityHidden(true)
+            Text(text)
+        }
+        .textStyle(.headline, color: .collection)
+        .frame(minHeight: Spacing.touchTarget)
+        .contentShape(.rect)
+    }
+
+    private func optionsLabel(_ shelf: Shelf) -> String {
+        let platform = shelf.platforms.first { $0.id == shelf.platformID }
+        return platform.map { "\($0.shortName), \(sort.label.lowercased())" } ?? sort.label
+    }
+
+    @ViewBuilder private func content(_ shelf: Shelf) -> some View {
+        let entries = shelf.entries(section, sort: sort)
+        if entries.isEmpty {
+            empty(shelf)
+        } else {
+            ForEach(Array(stride(from: 0, to: entries.count, by: 3)), id: \.self) { start in
+                ShelfRow(items: Array(entries[start..<min(start + 3, entries.count)])) { entry in
+                    NavigationLink(value: entry.game) {
+                        Cover(imageID: entry.game.coverImageId, title: entry.game.name)
+                            .overlay(alignment: .topTrailing) {
+                                if let status = entry.status { StatusBadge(status: status).padding(6) }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel([entry.game.name, entry.platform.name, entry.status?.label]
+                        .compactMap(\.self).joined(separator: ", "))
+                } label: { entry in
+                    Text(entry.platform.shortName)
+                        .textStyle(.caption, color: .textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func empty(_ shelf: Shelf) -> some View {
+        if let platform = shelf.platforms.first(where: { $0.id == shelf.platformID }) {
+            VStack(spacing: 0) {
+                EmptyState(icon: "shippingbox", title: "Rien sur \(platform.shortName)", message: "Aucun jeu de cette liste n'est sur cette console.")
+                Button("Toutes les consoles") { platformID = nil }
+                    .font(TextStyle.button.font)
+                    .foregroundStyle(Color.collection)
+                    .frame(minHeight: Spacing.touchTarget)
+            }
+        } else if section == .wishes {
+            EmptyState(icon: "heart", title: "Aucune envie", message: "Appuie sur Envie depuis la fiche d'un jeu.")
+        } else if library.items.isEmpty {
+            EmptyState(icon: "shippingbox", title: "Ta collection est vide", message: "Ajoute un jeu depuis la recherche.")
+        } else {
+            EmptyState(icon: "shippingbox", title: "Aucun jeu ici", message: "Change le statut d'un jeu depuis sa fiche.")
+        }
+    }
+}
+
+private struct ShelfOptions: View {
+    let platforms: [Platform]
+    @Binding var platformID: Int?
+    @Binding var sort: Shelf.Sort
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Trier par").textStyle(.headline).accessibilityAddTraits(.isHeader)
+                    ChipChoice(options: Shelf.Sort.allCases.map { ($0, $0.label) }, selection: $sort)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Console").textStyle(.headline).accessibilityAddTraits(.isHeader)
+                    ChipChoice(
+                        options: [(nil, "Toutes")] + platforms.map { (Optional($0.id), $0.shortName) },
+                        selection: $platformID
+                    )
+                }
+                Button("Terminé") { dismiss() }.buttonStyle(FilledButtonStyle())
+            }
+            .padding(Spacing.gutter)
+            .padding(.top, 16)
+        }
+        .flatScroll()
+        .presentationBackground(Color.background)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+}

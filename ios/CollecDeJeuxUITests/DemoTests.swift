@@ -105,6 +105,55 @@ final class DemoTests: XCTestCase {
         keep("b1 retiré")
     }
 
+    /// Demande un compte qui a déjà des jeux, dont Elden Ring en cours sur PS5.
+    @MainActor func testCollection() throws {
+        _ = try signIn()
+        app.buttons["Collection"].firstMatch.tap()
+        let elden = app.buttons["Elden Ring, PlayStation 5, En cours"]
+        XCTAssert(elden.waitForExistence(timeout: 20))
+        sleep(4)
+        keep("c1 tout")
+        app.swipeUp()
+        sleep(2)
+        keep("c2 bas")
+        app.swipeDown()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Filtrer et trier'")).firstMatch.tap()
+        XCTAssert(app.buttons["Titre"].waitForExistence(timeout: 5))
+        app.buttons["Titre"].tap()
+        app.buttons["PS5"].tap()
+        sleep(1)
+        keep("c3 filtre")
+        app.buttons["Terminé"].tap()
+        sleep(2)
+        keep("c4 filtré")
+
+        // Changer le statut sur la fiche change l'onglet.
+        elden.tap()
+        XCTAssert(app.buttons["Fini"].firstMatch.waitForExistence(timeout: 15))
+        let finished = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Finis'")).firstMatch
+        // Deux exemplaires, par date d'ajout : PC puis PS5.
+        app.swipeUp()
+        app.buttons.matching(identifier: "Fini").element(boundBy: 1).tap()
+        sleep(1)
+        app.buttons["Retour"].tap()
+        finished.tap()
+        XCTAssert(app.buttons["Elden Ring, PlayStation 5, Fini"].waitForExistence(timeout: 5))
+        sleep(1)
+        keep("c5 finis")
+
+        let wishes = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Envie,'")).firstMatch
+        if wishes.frame.maxX > app.frame.maxX { finished.swipeLeft() }
+        wishes.tap()
+        sleep(2)
+        keep("c6 envies")
+        app.buttons["Statistiques"].tap()
+        XCTAssert(app.staticTexts["Par genre"].waitForExistence(timeout: 10))
+        keep("c7 stats")
+        app.swipeUp()
+        sleep(1)
+        keep("c8 stats bas")
+    }
+
     /// Démarre l'app, se connecte si besoin et renvoie le champ de recherche.
     @MainActor private func signIn(showsRefusal: Bool = false) throws -> XCUIElement {
         let environment = ProcessInfo.processInfo.environment

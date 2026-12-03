@@ -90,3 +90,27 @@ extension APIClientTests {
         #expect(TranslatedSummary.cached(gameID: 1, source: "Hi", in: context) == "Salut")
     }
 }
+
+extension APIClientTests {
+    @Test func changeDuringLoadingIsNotLost() async throws {
+        let sent = MemoryStore(nil)
+        let platform = #"{"id":167,"name":"PlayStation 5","abbreviation":"PS5","logo_image_id":""}"#
+        let game = #"{"id":1,"name":"Jeu","cover_image_id":"","first_release_date":null,"platforms":[]}"#
+        let wish = #"[{"id":"6f1c1d0e-8a51-4d0b-9c9f-0a6a3c0f8f11","game":\#(game),"platform":\#(platform),"added_at":"2026-12-03T02:00:00Z","modified_at":"2026-12-03T02:00:00Z"}]"#
+        let library = Library(api: client { request in
+            if request.httpMethod == "POST" { sent.save(Tokens(access: "", refresh: "")) }
+            let isWish = request.url!.path().hasSuffix("wishlist")
+            return (200, isWish && sent.load() != nil ? wish : "[]")
+        })
+        async let loading: Void = library.load()
+        async let adding: Void = library.toggleWish(Self.game, on: Self.ps5)
+        _ = await (loading, adding)
+        #expect(library.hasLoaded && library.wishes.count == 1)
+    }
+
+    @Test func firstLoadFailureIsShownInPlace() async {
+        let library = Library(api: client { _ in (500, "") })
+        await library.load()
+        #expect(library.loadError != nil && library.error == nil && !library.hasLoaded)
+    }
+}

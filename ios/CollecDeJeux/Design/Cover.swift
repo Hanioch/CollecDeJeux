@@ -32,25 +32,31 @@ struct Cover: View {
     }
 }
 
-/// Rangée de trois jaquettes posées sur une tablette.
-struct ShelfRow<Item: Identifiable, Content: View>: View {
+/// Rangée de trois jaquettes posées sur une tablette, avec une étiquette sous chacune.
+struct ShelfRow<Item: Identifiable, Content: View, Label: View>: View {
     let items: [Item]
     @ViewBuilder let content: (Item) -> Content
+    @ViewBuilder let label: (Item) -> Label
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .bottom, spacing: 12) {
-                ForEach(items) { content($0).frame(maxWidth: .infinity) }
-                // Les rangées incomplètes gardent la largeur de trois colonnes.
-                ForEach(items.count..<max(3, items.count), id: \.self) { _ in
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                }
-            }
-            .padding(.horizontal, Spacing.gutter)
+            columns(content)
             Rectangle()
                 .fill(Color.separatorLine)
                 .frame(height: 4)
                 .accessibilityHidden(true)
+            columns(label).padding(.top, 6)
         }
+    }
+
+    private func columns(_ cell: @escaping (Item) -> some View) -> some View {
+        HStack(alignment: .bottom, spacing: 12) {
+            ForEach(items) { cell($0).frame(maxWidth: .infinity) }
+            // Les rangées incomplètes gardent la largeur de trois colonnes.
+            ForEach(items.count..<max(3, items.count), id: \.self) { _ in
+                Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+            }
+        }
+        .padding(.horizontal, Spacing.gutter)
     }
 }
