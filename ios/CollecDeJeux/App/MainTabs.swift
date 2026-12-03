@@ -28,13 +28,14 @@ enum AppTab: String, CaseIterable, Identifiable {
 /// son effet de verre (iOS 26 et plus) sort de la direction visuelle.
 struct MainTabs: View {
     @State private var selection: AppTab = .search
+    @Environment(Session.self) private var session
 
     var body: some View {
         VStack(spacing: 0) {
             TabView(selection: $selection) {
                 ForEach(AppTab.allCases) { tab in
                     Tab(value: tab) {
-                        NavigationStack { TabRoot(tab: tab) }
+                        NavigationStack { root(tab) }
                             .toolbarVisibility(.hidden, for: .tabBar)
                     }
                 }
@@ -43,6 +44,13 @@ struct MainTabs: View {
         }
         .background(Color.tabBar)
         .ignoresSafeArea(.keyboard, edges: .bottom)
+    }
+
+    @ViewBuilder private func root(_ tab: AppTab) -> some View {
+        switch tab {
+        case .search: SearchView(api: session.api)
+        default: TabRoot(tab: tab)
+        }
     }
 }
 
@@ -84,22 +92,16 @@ private struct TabRoot: View {
     let tab: AppTab
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                Text(tab.title)
-                    .textStyle(.screenTitle)
-                    .accessibilityAddTraits(.isHeader)
+        Screen(tab.title) {
+            ScrollView {
                 EmptyState(icon: tab.icon, title: emptyTitle, message: emptyMessage)
             }
-            .padding(Spacing.gutter)
         }
-        .flatScroll()
-        .toolbarVisibility(.hidden, for: .navigationBar)
     }
 
     private var emptyTitle: String {
         switch tab {
-        case .search: "Trouve un jeu"
+        case .search: ""
         case .news: "Aucune sortie à afficher"
         case .collection: "Ta collection est vide"
         case .planning: "Rien de prévu"
@@ -108,7 +110,7 @@ private struct TabRoot: View {
 
     private var emptyMessage: String {
         switch tab {
-        case .search: "Cherche par titre, par genre ou par studio."
+        case .search: ""
         case .news: "Choisis tes genres favoris pour voir leurs sorties."
         case .collection: "Ajoute un jeu depuis la recherche."
         case .planning: "Suis un studio ou une console pour voir ses sorties à venir."

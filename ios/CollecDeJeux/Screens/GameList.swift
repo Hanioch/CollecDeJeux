@@ -1,0 +1,33 @@
+import SwiftUI
+
+/// Lignes d'une liste paginée, avec chargement, erreur et liste vide.
+struct GameList: View {
+    let pager: GamePager
+    let emptyTitle: String
+    let emptyMessage: String
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 16) {
+                ForEach(pager.games) { game in
+                    GameRow(game: game)
+                        // Tâche détachée de la ligne : défiler vite n'annule pas le chargement.
+                        .onAppear { Task { await pager.loadMoreIfNeeded(after: game) } }
+                }
+                footer
+            }
+            .padding(Spacing.gutter)
+        }
+        .scrollDismissesKeyboard(.immediately)
+    }
+
+    @ViewBuilder private var footer: some View {
+        if let error = pager.error {
+            LoadFailure(message: error) { Task { await pager.loadMore() } }
+        } else if pager.isLoading {
+            ProgressView().tint(.textSecondary).frame(maxWidth: .infinity).padding(24)
+        } else if pager.hasLoaded, pager.games.isEmpty {
+            EmptyState(icon: "magnifyingglass", title: emptyTitle, message: emptyMessage)
+        }
+    }
+}

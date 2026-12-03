@@ -6,6 +6,93 @@
 	objectVersion = 77;
 	objects = {
 
+		C0DE00000000000000000100 /* CollecDeJeuxUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CollecDeJeuxUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DE00000000000000000101 /* CollecDeJeuxUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = CollecDeJeuxUITests; sourceTree = "<group>"; };
+		C0DE0000000000000000010A = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C0DE00000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = C0DE00000000000000000008;
+			remoteInfo = CollecDeJeux;
+		};
+		C0DE00000000000000000109 = {
+			isa = PBXTargetDependency;
+			target = C0DE00000000000000000008;
+			targetProxy = C0DE0000000000000000010A;
+		};
+		C0DE00000000000000000102 /* CollecDeJeuxUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0DE00000000000000000106;
+			buildPhases = (
+				C0DE00000000000000000103,
+				C0DE00000000000000000104,
+				C0DE00000000000000000105,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C0DE00000000000000000109,
+			);
+			fileSystemSynchronizedGroups = (
+				C0DE00000000000000000101,
+			);
+			name = CollecDeJeuxUITests;
+			productName = CollecDeJeuxUITests;
+			productReference = C0DE00000000000000000100;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		C0DE00000000000000000103 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE00000000000000000104 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE00000000000000000105 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE00000000000000000107 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collecdejeux.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = CollecDeJeux;
+			};
+			name = Debug;
+		};
+		C0DE00000000000000000108 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collecdejeux.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = CollecDeJeux;
+			};
+			name = Release;
+		};
+		C0DE00000000000000000106 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0DE00000000000000000107,
+				C0DE00000000000000000108,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		C0DE00000000000000000006 /* CollecDeJeux.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CollecDeJeux.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0DE00000000000000000007 /* CollecDeJeuxTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CollecDeJeuxTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0DE00000000000000000004 /* CollecDeJeux */ = {isa = PBXFileSystemSynchronizedRootGroup; path = CollecDeJeux; sourceTree = "<group>"; };
@@ -15,6 +102,7 @@
 			children = (
 				C0DE00000000000000000004,
 				C0DE00000000000000000005,
+				C0DE00000000000000000101,
 				C0DE00000000000000000003,
 			);
 			sourceTree = "<group>";
@@ -24,6 +112,7 @@
 			children = (
 				C0DE00000000000000000006,
 				C0DE00000000000000000007,
+				C0DE00000000000000000100,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -148,6 +237,7 @@
 			targets = (
 				C0DE00000000000000000008,
 				C0DE00000000000000000009,
+				C0DE00000000000000000102,
 			);
 		};
 		C0DE00000000000000000013 /* Debug */ = {

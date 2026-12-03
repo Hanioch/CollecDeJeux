@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme version="1.7">
+   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES"><BuildActionEntries>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C0DE00000000000000000008" BuildableName="CollecDeJeux.app" BlueprintName="CollecDeJeux" ReferencedContainer="container:CollecDeJeux.xcodeproj"/></BuildActionEntry>
+   </BuildActionEntries></BuildAction>
+   <TestAction buildConfiguration="Debug" shouldUseLaunchSchemeArgsEnv="YES"><Testables><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C0DE00000000000000000102" BuildableName="CollecDeJeuxUITests.xctest" BlueprintName="CollecDeJeuxUITests" ReferencedContainer="container:CollecDeJeux.xcodeproj"/></TestableReference></Testables></TestAction>
+   <LaunchAction buildConfiguration="Debug"><BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C0DE00000000000000000008" BuildableName="CollecDeJeux.app" BlueprintName="CollecDeJeux" ReferencedContainer="container:CollecDeJeux.xcodeproj"/></BuildableProductRunnable></LaunchAction>
+   <ProfileAction buildConfiguration="Release"><BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C0DE00000000000000000008" BuildableName="CollecDeJeux.app" BlueprintName="CollecDeJeux" ReferencedContainer="container:CollecDeJeux.xcodeproj"/></BuildableProductRunnable></ProfileAction>
+   <AnalyzeAction buildConfiguration="Debug"/>
+   <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
+</Scheme>

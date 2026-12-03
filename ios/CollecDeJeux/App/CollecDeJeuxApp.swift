@@ -7,6 +7,8 @@ struct CollecDeJeuxApp: App {
     var body: some Scene {
         WindowGroup {
             root
+                // Visible aussi autour du clavier.
+                .background(Color.background.ignoresSafeArea())
                 .environment(session)
                 .tint(.collection)
                 .preferredColorScheme(.dark)
@@ -19,10 +21,18 @@ struct CollecDeJeuxApp: App {
         if ProcessInfo.processInfo.arguments.contains("-gallery") {
             GalleryView()
         } else {
-            MainTabs()
+            content
         }
         #else
-        MainTabs()
+        content
         #endif
+    }
+
+    @ViewBuilder private var content: some View {
+        switch session.state {
+        case .loading: Color.background.ignoresSafeArea()
+        case .signedOut: SignInView()
+        case .signedIn: MainTabs()
+        }
     }
 }

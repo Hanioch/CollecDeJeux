@@ -22,3 +22,15 @@ nonisolated struct Page<Item: Decodable & Sendable>: Decodable, Sendable {
     let results: [Item]
     let nextPage: Int?
 }
+
+/// Genre ou thème, déjà en français.
+nonisolated struct Tag: Codable, Hashable, Identifiable, Sendable {
+    let id: Int
+    let name: String
+}
+
+nonisolated struct Company: Codable, Hashable, Identifiable, Sendable {
+    let id: Int
+    let name: String
+    let logoImageId: String
+}
