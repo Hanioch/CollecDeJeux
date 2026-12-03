@@ -4,9 +4,13 @@ import SwiftUI
 struct SegmentedChoice<Value: Hashable>: View {
     let options: [(value: Value, label: String)]
     @Binding var selection: Value
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 4) {
+        // En très grand texte, « Pas commencé » ne tient pas sur un tiers de ligne.
+        let isStacked = typeSize.isAccessibilitySize && options.contains { $0.label.count > 8 }
+        let layout = isStacked ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+        layout {
             ForEach(options, id: \.value) { option in
                 let isSelected = option.value == selection
                 Button { selection = option.value } label: {

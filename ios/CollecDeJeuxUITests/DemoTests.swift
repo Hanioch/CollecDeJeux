@@ -10,33 +10,7 @@ final class DemoTests: XCTestCase {
     }
 
     @MainActor func testSignInAndSearch() throws {
-        let environment = ProcessInfo.processInfo.environment
-        guard let email = environment["DEMO_EMAIL"], let password = environment["DEMO_PASSWORD"] else {
-            throw XCTSkip("Compte de test absent")
-        }
-        app.launch()
-        if app.buttons["Me connecter"].waitForExistence(timeout: 5) {
-            type(email, in: app.textFields["E-mail"])
-            type("faux", in: app.secureTextFields["Mot de passe"])
-            app.buttons["Me connecter"].tap()
-            XCTAssert(app.staticTexts["E-mail ou mot de passe incorrect."].waitForExistence(timeout: 10))
-            keep("1 refus")
-            type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + password, in: app.secureTextFields["Mot de passe"])
-            app.buttons["Me connecter"].tap()
-        }
-
-        let field = app.textFields["Titre d'un jeu"]
-        XCTAssert(field.waitForExistence(timeout: 10))
-        // iOS propose d'enregistrer le mot de passe, dans l'app ou au-dessus selon la version.
-        let sheets = [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")].map { $0.buttons["Plus tard"] }
-        for _ in 0..<8 {
-            if let later = sheets.first(where: { $0.exists }) {
-                later.tap()
-                break
-            }
-            sleep(1)
-        }
-        sleep(1)
+        let field = try signIn(showsRefusal: true)
         keep("2 recherche vide")
         type("zelda", in: field)
         XCTAssert(app.staticTexts["The Legend of Zelda: Breath of the Wild"].firstMatch.waitForExistence(timeout: 20)
@@ -65,8 +39,114 @@ final class DemoTests: XCTestCase {
         XCTAssert(app.buttons["Aventure"].waitForExistence(timeout: 5))
     }
 
+    @MainActor func testGame() throws {
+        let field = try signIn()
+        type("elden ring", in: field)
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Elden Ring'")).firstMatch
+        XCTAssert(row.waitForExistence(timeout: 20))
+        row.tap()
+        let collection = app.scrollViews.buttons["Collection"].firstMatch
+        XCTAssert(app.staticTexts["Date de sortie"].waitForExistence(timeout: 20)
+            || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Date de sortie'")).firstMatch.exists)
+        sleep(3)
+        keep("a1 fiche")
+        app.swipeUp()
+        sleep(1)
+        keep("a2 fiche bas")
+        app.swipeDown()
+
+        app.buttons["Envie"].firstMatch.tap()
+        XCTAssert(app.buttons["PlayStation 5"].waitForExistence(timeout: 5))
+        app.buttons["PlayStation 5"].tap()
+        app.buttons["Xbox Series X|S"].tap()
+        sleep(1)
+        keep("a3 envie")
+        app.buttons["Terminé"].tap()
+        sleep(1)
+
+        collection.tap()
+        XCTAssert(app.buttons["PS5"].waitForExistence(timeout: 5))
+        keep("a4 ajout vide")
+        app.buttons["PS5"].tap()
+        app.buttons["Digital"].tap()
+        app.buttons["Autre"].tap()
+        type("Steelbook", in: app.textFields["Nom de l'édition"])
+        keep("a5 ajout clavier")
+        app.swipeUp()
+        app.buttons["En cours"].firstMatch.tap()
+        keep("a6 ajout rempli")
+        app.buttons["Ajouter"].tap()
+        let edit = app.buttons["Modifier l'exemplaire PlayStation 5"]
+        XCTAssert(edit.waitForExistence(timeout: 5))
+        sleep(2)
+        keep("a7 ajouté")
+        app.buttons["Fini"].firstMatch.tap()
+        sleep(2)
+        keep("a8 fini")
+
+        // L'état vient bien du serveur après un redémarrage.
+        app.terminate()
+        app.launch()
+        type("elden ring", in: app.textFields["Titre d'un jeu"])
+        XCTAssert(row.waitForExistence(timeout: 20))
+        row.tap()
+        XCTAssert(edit.waitForExistence(timeout: 10))
+        XCTAssert(app.buttons["Fini"].firstMatch.isSelected)
+        XCTAssert(app.buttons["Envie"].firstMatch.isSelected)
+        edit.tap()
+        sleep(1)
+        keep("a9 modifier")
+        app.swipeUp()
+        app.buttons["Retirer de ma collection"].tap()
+        XCTAssert(app.alerts.buttons["Retirer"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Retirer"].tap()
+        XCTAssert(edit.waitForNonExistence(timeout: 5))
+        sleep(2)
+        keep("b1 retiré")
+    }
+
+    /// Démarre l'app, se connecte si besoin et renvoie le champ de recherche.
+    @MainActor private func signIn(showsRefusal: Bool = false) throws -> XCUIElement {
+        let environment = ProcessInfo.processInfo.environment
+        guard let email = environment["DEMO_EMAIL"], let password = environment["DEMO_PASSWORD"] else {
+            throw XCTSkip("Compte de test absent")
+        }
+        // Par exemple UICTContentSizeCategoryAccessibilityL, pour vérifier les grandes tailles.
+        if let size = environment["DEMO_TEXT_SIZE"] {
+            app.launchArguments = ["-UIPreferredContentSizeCategoryName", size]
+        }
+        app.launch()
+        if app.buttons["Me connecter"].waitForExistence(timeout: 5) {
+            type(email, in: app.textFields["E-mail"])
+            if showsRefusal {
+                type("faux", in: app.secureTextFields["Mot de passe"])
+                app.buttons["Me connecter"].tap()
+                XCTAssert(app.staticTexts["E-mail ou mot de passe incorrect."].waitForExistence(timeout: 10))
+                keep("1 refus")
+                type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4), in: app.secureTextFields["Mot de passe"])
+            }
+            type(password, in: app.secureTextFields["Mot de passe"])
+            app.buttons["Me connecter"].tap()
+        }
+
+        let field = app.textFields["Titre d'un jeu"]
+        XCTAssert(field.waitForExistence(timeout: 10))
+        // iOS propose d'enregistrer le mot de passe, dans l'app ou au-dessus selon la version.
+        let sheets = [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")].map { $0.buttons["Plus tard"] }
+        for _ in 0..<8 {
+            if let later = sheets.first(where: { $0.exists }) {
+                later.tap()
+                if later.waitForNonExistence(timeout: 3) { break }
+            }
+            sleep(1)
+        }
+        sleep(2)
+        return field
+    }
+
     @MainActor private func type(_ text: String, in element: XCUIElement) {
         element.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { element.tap() }
         element.typeText(text)
     }
 

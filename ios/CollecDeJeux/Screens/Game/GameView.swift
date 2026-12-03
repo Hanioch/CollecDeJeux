@@ -1,0 +1,186 @@
+import SwiftUI
+
+/// Fiche jeu. Ce que la liste connaît déjà s'affiche tout de suite, le reste arrive ensuite.
+struct GameView: View {
+    let initial: Game
+    let api: APIClient
+
+    private enum Sheet: Identifiable {
+        case add, edit(CollectionItem), wish
+
+        var id: String {
+            switch self {
+            case .add: "add"
+            case .edit(let item): item.id.uuidString
+            case .wish: "wish"
+            }
+        }
+    }
+
+    @Environment(Library.self) private var library
+    @State private var detail: GameDetail?
+    @State private var error: String?
+    @State private var sheet: Sheet?
+
+    private var game: Game { detail?.game ?? initial }
+
+    var body: some View {
+        Screen("", isPushed: true) {
+            ScrollView {
+                VStack(spacing: 24) {
+                    header
+                    actions
+                    ForEach(library.copies(of: game)) { copyCard($0) }
+                    if let detail {
+                        facts(detail)
+                        SynopsisView(gameID: detail.id, source: detail.summaryEn)
+                    } else if let error {
+                        LoadFailure(message: error) { Task { await load() } }
+                    } else {
+                        ProgressView().tint(.textSecondary).padding(24)
+                    }
+                }
+                .padding(.horizontal, Spacing.gutter)
+                .padding(.bottom, 32)
+            }
+        }
+        .task { if detail == nil { await load() } }
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .add: CopyForm(game: game, editions: detail?.editions ?? [])
+            case .edit(let item): CopyForm(game: game, editions: detail?.editions ?? [], existing: item)
+            case .wish: WishForm(game: game)
+            }
+        }
+    }
+
+    private var header: some View {
+        VStack(spacing: 14) {
+            Cover(imageID: game.coverImageId, title: game.name)
+                .frame(width: 190)
+                .accessibilityHidden(true)
+            Text(game.name)
+                .textStyle(.title)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            if let detail {
+                VStack(spacing: 4) {
+                    credit("Développeur", detail.developers)
+                    if detail.publishers.map(\.id) != detail.developers.map(\.id) {
+                        credit("Éditeur", detail.publishers)
+                    }
+                }
+                FlowLayout(isCentered: true) {
+                    ForEach(detail.genres) { Pill(text: $0.name) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func credit(_ role: String, _ companies: [Company]) -> some View {
+        if !companies.isEmpty {
+            Text("\(role) : \(companies.map(\.name).joined(separator: ", "))")
+                .textStyle(.body, color: .textSecondary)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    private var actions: some View {
+        ActionRow {
+            ToggleActionButton(
+                title: "Collection", icon: "shippingbox", tint: .collection, isOn: !library.copies(of: game).isEmpty
+            ) { sheet = .add }
+            ToggleActionButton(
+                title: "Envie", icon: "heart", tint: .wish, isOn: !library.wishes(for: game).isEmpty, action: wish
+            )
+        }
+    }
+
+    /// Une seule plateforme : pas de question à poser.
+    private func wish() {
+        if game.platforms.count == 1, library.copies(of: game).isEmpty {
+            Task { await library.toggleWish(game, on: game.platforms[0]) }
+        } else {
+            sheet = .wish
+        }
+    }
+
+    private func copyCard(_ item: CollectionItem) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.platform.name).textStyle(.headline)
+                    Text("\(item.format.label), édition \(item.edition)").textStyle(.caption, color: .textSecondary)
+                }
+                Spacer()
+                Button { sheet = .edit(item) } label: {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(Color.collection)
+                        .frame(width: Spacing.touchTarget, height: Spacing.touchTarget)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Modifier l'exemplaire \(item.platform.name)")
+            }
+            SegmentedChoice(
+                options: GameStatus.allCases.map { ($0, $0.gameLabel) },
+                selection: Binding {
+                    item.status
+                } set: { status in
+                    guard status != item.status else { return }
+                    var changed = item
+                    changed.status = status
+                    Task { await library.save(changed) }
+                }
+            )
+        }
+        .padding(14)
+        .background(Color.surface, in: .rect(cornerRadius: Radius.card))
+    }
+
+    private func facts(_ detail: GameDetail) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if let franchise = detail.franchise { fact("Licence", franchise.name) }
+            if let release = detail.release { fact("Date de sortie", release.date.label(release.precision)) }
+            if let hours = detail.hours { fact("Durée de vie", hours.label) }
+            if !detail.platforms.isEmpty { fact("Plateformes", detail.platforms.map(\.name).joined(separator: ", ")) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func fact(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).textStyle(.caption, color: .textSecondary)
+            Text(value).textStyle(.body)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func load() async {
+        error = nil
+        do {
+            detail = try await api.get("games/\(initial.id)")
+        } catch {
+            if !(error is CancellationError) { self.error = error.localizedDescription }
+        }
+    }
+}
+
+nonisolated extension GameDetail.Hours {
+    /// Une ligne par mesure connue.
+    var label: String {
+        [
+            main.map { "\($0) h pour l'histoire" },
+            normal.map { "\($0) h avec les quêtes annexes" },
+            complete.map { "\($0) h pour tout finir" },
+        ].compactMap(\.self).joined(separator: "\n")
+    }
+}
+
+extension View {
+    /// Destinations communes à tous les onglets.
+    func gameDestinations(api: APIClient) -> some View {
+        navigationDestination(for: Game.self) { GameView(initial: $0, api: api) }
+    }
+}

@@ -28,7 +28,14 @@ enum AppTab: String, CaseIterable, Identifiable {
 /// son effet de verre (iOS 26 et plus) sort de la direction visuelle.
 struct MainTabs: View {
     @State private var selection: AppTab = .search
-    @Environment(Session.self) private var session
+    @State private var library: Library
+    private let api: APIClient
+
+    /// Créée à chaque connexion : la collection d'un compte ne reste pas pour le suivant.
+    init(api: APIClient) {
+        self.api = api
+        _library = State(initialValue: Library(api: api))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -44,11 +51,18 @@ struct MainTabs: View {
         }
         .background(Color.tabBar)
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .environment(library)
+        .task { await library.load() }
+        .alert("Action impossible", isPresented: Binding { library.error != nil } set: { if !$0 { library.error = nil } }) {
+            Button("OK") {}
+        } message: {
+            Text(library.error ?? "")
+        }
     }
 
     @ViewBuilder private func root(_ tab: AppTab) -> some View {
         switch tab {
-        case .search: SearchView(api: session.api)
+        case .search: SearchView(api: api)
         default: TabRoot(tab: tab)
         }
     }

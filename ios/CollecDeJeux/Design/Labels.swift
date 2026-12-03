@@ -13,28 +13,6 @@ struct Pill: View {
     }
 }
 
-nonisolated enum GameStatus: String, Codable, CaseIterable, Sendable {
-    case done = "fini"
-    case playing = "en_cours"
-    case todo = "a_faire"
-
-    var label: String {
-        switch self {
-        case .done: "Fini"
-        case .playing: "En cours"
-        case .todo: "À faire"
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .done: "checkmark"
-        case .playing: "play"
-        case .todo: "circle.dashed"
-        }
-    }
-}
-
 /// Statut posé sur une jaquette : la forme de l'icône suffit, sans la couleur.
 struct StatusBadge: View {
     let status: GameStatus

@@ -10,7 +10,8 @@ struct GameList: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 ForEach(pager.games) { game in
-                    GameRow(game: game)
+                    NavigationLink(value: game) { GameRow(game: game) }
+                        .buttonStyle(.plain)
                         // Tâche détachée de la ligne : défiler vite n'annule pas le chargement.
                         .onAppear { Task { await pager.loadMoreIfNeeded(after: game) } }
                 }

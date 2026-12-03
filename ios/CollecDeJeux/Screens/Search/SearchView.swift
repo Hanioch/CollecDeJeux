@@ -17,6 +17,7 @@ struct SearchView: View {
             results
         }
         .task(id: model.trigger) { await model.search() }
+        .gameDestinations(api: api)
         .navigationDestination(for: Tag.self) { GenreGamesView(genre: $0, api: api) }
     }
 

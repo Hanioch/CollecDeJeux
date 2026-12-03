@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 @main
@@ -12,6 +13,7 @@ struct CollecDeJeuxApp: App {
                 .environment(session)
                 .tint(.collection)
                 .preferredColorScheme(.dark)
+                .modelContainer(for: TranslatedSummary.self)
                 .task { await session.start() }
         }
     }
@@ -32,7 +34,7 @@ struct CollecDeJeuxApp: App {
         switch session.state {
         case .loading: Color.background.ignoresSafeArea()
         case .signedOut: SignInView()
-        case .signedIn: MainTabs()
+        case .signedIn: MainTabs(api: session.api)
         }
     }
 }

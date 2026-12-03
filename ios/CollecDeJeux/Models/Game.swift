@@ -34,3 +34,40 @@ nonisolated struct Company: Codable, Hashable, Identifiable, Sendable {
     let name: String
     let logoImageId: String
 }
+
+/// Fiche complète.
+nonisolated struct GameDetail: Decodable, Sendable {
+    struct Release: Decodable, Sendable {
+        let date: Day
+        let precision: DatePrecision
+    }
+
+    struct Hours: Decodable, Sendable {
+        let main: Int?
+        let normal: Int?
+        let complete: Int?
+    }
+
+    struct Franchise: Decodable, Sendable {
+        let id: Int
+        let name: String
+    }
+
+    let id: Int
+    let name: String
+    let coverImageId: String
+    let firstReleaseDate: Day?
+    let platforms: [Platform]
+    let developers: [Company]
+    let publishers: [Company]
+    let genres: [Tag]
+    let franchise: Franchise?
+    let release: Release?
+    let hours: Hours?
+    let editions: [String]
+    let summaryEn: String
+
+    var game: Game {
+        Game(id: id, name: name, coverImageId: coverImageId, firstReleaseDate: firstReleaseDate, platforms: platforms)
+    }
+}
