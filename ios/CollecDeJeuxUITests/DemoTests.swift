@@ -220,6 +220,44 @@ final class DemoTests: XCTestCase {
         XCTAssert(follow.isSelected)
     }
 
+    @MainActor func testPlanning() throws {
+        _ = try signIn()
+        app.buttons["Planning"].firstMatch.tap()
+        XCTAssert(app.buttons["Choisir des consoles"].waitForExistence(timeout: 10))
+        keep("e1 vide")
+        app.buttons["Choisir des consoles"].tap()
+        XCTAssert(app.buttons["Nintendo Switch 2"].waitForExistence(timeout: 10))
+        app.buttons["Nintendo Switch 2"].tap()
+        app.buttons["PlayStation 5"].tap()
+        type("dreamcast", in: app.textFields["Nom d'une console"])
+        XCTAssert(app.buttons["Dreamcast"].waitForExistence(timeout: 5))
+        app.buttons["Effacer"].tap()
+        sleep(1)
+        keep("e2 suivis")
+        app.buttons["Retour"].tap()
+        let switch2 = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Nintendo Switch 2' AND label CONTAINS 'suivie'")).firstMatch
+        XCTAssert(switch2.waitForExistence(timeout: 40))
+        sleep(4)
+        keep("e3 planning")
+
+        app.buttons["Filtrer"].tap()
+        XCTAssert(app.buttons["Tout le planning"].waitForExistence(timeout: 5))
+        keep("e4 filtre")
+        app.buttons["Nintendo Switch 2"].firstMatch.tap()
+        app.buttons["Terminé"].tap()
+        sleep(1)
+        let undated = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Date à confirmer'")).firstMatch
+        app.buttons["À confirmer"].tap()
+        XCTAssert(undated.waitForExistence(timeout: 5))
+        sleep(3)
+        XCTAssert(undated.isHittable)
+        XCTAssertEqual(undated.value as? String, "Ouvert")
+        keep("e5 à confirmer")
+        app.swipeUp()
+        sleep(2)
+        keep("e6 ouvert")
+    }
+
     @MainActor private func openStudio(from field: XCUIElement) {
         type("elden ring", in: field)
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Elden Ring'")).firstMatch

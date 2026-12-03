@@ -70,6 +70,7 @@ struct MainTabs: View {
         switch tab {
         case .search: SearchView(api: api)
         case .collection: CollectionView(api: api)
+        case .planning: PlanningView(api: api)
         default: TabRoot(tab: tab)
         }
     }
@@ -108,31 +109,18 @@ struct TabBar: View {
     }
 }
 
-/// Contenu provisoire : chaque onglet reçoit son écran à l'étape 5.
+/// Contenu provisoire des Nouveautés.
 private struct TabRoot: View {
     let tab: AppTab
 
     var body: some View {
         Screen(tab.title) {
             ScrollView {
-                EmptyState(icon: tab.icon, title: emptyTitle, message: emptyMessage)
+                EmptyState(
+                    icon: tab.icon, title: "Aucune sortie à afficher",
+                    message: "Choisis tes genres favoris pour voir leurs sorties."
+                )
             }
-        }
-    }
-
-    private var emptyTitle: String {
-        switch tab {
-        case .search, .collection: ""
-        case .news: "Aucune sortie à afficher"
-        case .planning: "Rien de prévu"
-        }
-    }
-
-    private var emptyMessage: String {
-        switch tab {
-        case .search, .collection: ""
-        case .news: "Choisis tes genres favoris pour voir leurs sorties."
-        case .planning: "Suis un studio ou une console pour voir ses sorties à venir."
         }
     }
 }

@@ -12,47 +12,64 @@ final class Follows {
     private(set) var companies: [Company] = []
     private(set) var platforms: [Platform] = []
     private(set) var hasLoaded = false
+    /// Échec du chargement, affiché à la place de la liste.
+    private(set) var loadError: String?
+    /// Change quand le serveur a enregistré un suivi : le planning se recharge.
+    private(set) var revision = 0
     /// Dernier échec, à montrer puis à effacer.
     var error: String?
     private let api: APIClient
-    private var sending: Set<Int> = []
+    private var sending: Set<String> = []
 
     init(api: APIClient) {
         self.api = api
     }
 
+    var isEmpty: Bool { companies.isEmpty && platforms.isEmpty }
+
     func load() async {
+        loadError = nil
+        let before = revision
         do {
             let answer: Answer = try await api.get("follows")
-            guard sending.isEmpty else { return }
+            guard sending.isEmpty, before == revision else { return }
             companies = answer.companies
             platforms = answer.platforms
             hasLoaded = true
         } catch {
-            // Sans réponse, le bouton Suivre reste inactif et chaque page réessaie.
+            if !(error is CancellationError) { loadError = error.localizedDescription }
         }
     }
 
-    func isFollowing(_ company: Company) -> Bool {
-        companies.contains { $0.id == company.id }
+    func isFollowing(_ company: Company) -> Bool { companies.contains { $0.id == company.id } }
+    func isFollowing(_ platform: Platform) -> Bool { platforms.contains { $0.id == platform.id } }
+
+    func toggle(_ company: Company) async {
+        await toggle(company, in: \.companies, path: "follows/companies/\(company.id)")
+    }
+
+    func toggle(_ platform: Platform) async {
+        await toggle(platform, in: \.platforms, path: "follows/platforms/\(platform.id)")
     }
 
     /// Un appui pendant l'envoi est ignoré : les deux requêtes pourraient arriver dans le désordre.
-    func toggle(_ company: Company) async {
-        guard hasLoaded, sending.insert(company.id).inserted else { return }
-        defer { sending.remove(company.id) }
-        let wasFollowing = isFollowing(company)
-        set(company, followed: !wasFollowing)
+    private func toggle<Item: Identifiable>(
+        _ item: Item, in list: ReferenceWritableKeyPath<Follows, [Item]>, path: String
+    ) async {
+        guard hasLoaded, sending.insert(path).inserted else { return }
+        defer { sending.remove(path) }
+        let wasFollowing = self[keyPath: list].contains { $0.id == item.id }
+        func set(_ followed: Bool) {
+            self[keyPath: list].removeAll { $0.id == item.id }
+            if followed { self[keyPath: list].append(item) }
+        }
+        set(!wasFollowing)
         do {
-            try await api.send(wasFollowing ? "DELETE" : "PUT", "follows/companies/\(company.id)")
+            try await api.send(wasFollowing ? "DELETE" : "PUT", path)
+            revision += 1
         } catch {
-            set(company, followed: wasFollowing)
+            set(wasFollowing)
             self.error = error.localizedDescription
         }
-    }
-
-    private func set(_ company: Company, followed: Bool) {
-        companies.removeAll { $0.id == company.id }
-        if followed { companies.append(company) }
     }
 }

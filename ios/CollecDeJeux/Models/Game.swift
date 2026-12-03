@@ -7,6 +7,9 @@ nonisolated struct Platform: Codable, Hashable, Identifiable, Sendable {
     let logoImageId: String
 
     var shortName: String { abbreviation.isEmpty ? name : abbreviation }
+
+    /// Identifiants IGDB : Switch 2, Switch, PS5, PS4, Xbox Series, Xbox One, PC.
+    static let current = [508, 130, 167, 48, 169, 49, 6]
 }
 
 /// Jeu tel qu'il apparaît dans une liste.
