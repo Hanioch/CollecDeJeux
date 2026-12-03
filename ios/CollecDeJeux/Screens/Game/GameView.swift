@@ -65,9 +65,11 @@ struct GameView: View {
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
             if let detail {
-                VStack(spacing: 4) {
-                    credit("Développeur", detail.developers)
-                    if detail.publishers.map(\.id) != detail.developers.map(\.id) {
+                VStack(spacing: 0) {
+                    if detail.publishers.map(\.id) == detail.developers.map(\.id) {
+                        credit("Développeur et éditeur", detail.developers)
+                    } else {
+                        credit("Développeur", detail.developers)
                         credit("Éditeur", detail.publishers)
                     }
                 }
@@ -80,9 +82,14 @@ struct GameView: View {
 
     @ViewBuilder private func credit(_ role: String, _ companies: [Company]) -> some View {
         if !companies.isEmpty {
-            Text("\(role) : \(companies.map(\.name).joined(separator: ", "))")
-                .textStyle(.body, color: .textSecondary)
-                .multilineTextAlignment(.center)
+            FlowLayout(spacing: 6, isCentered: true) {
+                Text("\(role) :")
+                    .textStyle(.body, color: .textSecondary)
+                    .frame(minHeight: Spacing.touchTarget)
+                ForEach(companies) { company in
+                    NavigationLink(company.name, value: company).buttonStyle(LinkButtonStyle())
+                }
+            }
         }
     }
 
@@ -142,7 +149,12 @@ struct GameView: View {
 
     private func facts(_ detail: GameDetail) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            if let franchise = detail.franchise { fact("Licence", franchise.name) }
+            if let franchise = detail.franchise {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Licence").textStyle(.caption, color: .textSecondary)
+                    NavigationLink(franchise.name, value: franchise).buttonStyle(LinkButtonStyle())
+                }
+            }
             if let release = detail.release { fact("Date de sortie", release.date.label(release.precision)) }
             if let hours = detail.hours { fact("Durée de vie", hours.label) }
             if !detail.platforms.isEmpty { fact("Plateformes", detail.platforms.map(\.name).joined(separator: ", ")) }
@@ -183,5 +195,7 @@ extension View {
     /// Destinations communes à tous les onglets.
     func gameDestinations(api: APIClient) -> some View {
         navigationDestination(for: Game.self) { GameView(initial: $0, api: api) }
+            .navigationDestination(for: Company.self) { CatalogView(company: $0, api: api) }
+            .navigationDestination(for: GameDetail.Franchise.self) { CatalogView(franchise: $0, api: api) }
     }
 }

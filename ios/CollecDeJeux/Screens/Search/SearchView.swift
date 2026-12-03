@@ -39,14 +39,14 @@ struct SearchView: View {
             }
         case .genres:
             list(model.filteredGenres, emptyTitle: "Aucun genre trouvé") { genre in
-                NavigationLink(value: genre) { row(genre.name, showsChevron: true) }.buttonStyle(.plain)
+                NavigationLink(value: genre) { row(genre.name) }.buttonStyle(.plain)
             }
         case .companies:
             if model.query.isEmpty {
                 hint("Trouve un studio", "Tape le nom d'un développeur ou d'un éditeur.")
             } else {
                 list(model.companies, emptyTitle: model.hasSearchedCompanies ? "Aucun studio trouvé" : nil) { company in
-                    row(company.name, showsChevron: false)
+                    NavigationLink(value: company) { row(company.name) }.buttonStyle(.plain)
                 }
             }
         }
@@ -76,13 +76,11 @@ struct SearchView: View {
         .scrollDismissesKeyboard(.immediately)
     }
 
-    private func row(_ name: String, showsChevron: Bool) -> some View {
+    private func row(_ name: String) -> some View {
         HStack {
             Text(name).textStyle(.headline)
             Spacer()
-            if showsChevron {
-                Image(systemName: "chevron.right").foregroundStyle(Color.textSecondary).accessibilityHidden(true)
-            }
+            Image(systemName: "chevron.right").foregroundStyle(Color.textSecondary).accessibilityHidden(true)
         }
         .frame(minHeight: 52)
         .contentShape(.rect)

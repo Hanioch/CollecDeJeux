@@ -18,6 +18,20 @@ struct FilledButtonStyle: ButtonStyle {
     }
 }
 
+/// Action secondaire en texte bleu.
+struct LinkButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(TextStyle.headline.font)
+            .foregroundStyle(isEnabled ? Color.collection : .textSecondary)
+            .frame(minHeight: Spacing.touchTarget)
+            .contentShape(.rect)
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
 /// Boutons côte à côte, empilés quand le texte est très grand.
 struct ActionRow<Content: View>: View {
     @ViewBuilder let content: Content

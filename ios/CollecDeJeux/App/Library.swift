@@ -10,6 +10,8 @@ final class Library {
     /// Dernier échec, à montrer puis à effacer.
     var error: String?
     private let api: APIClient
+    /// Le serveur limite la taille d'un envoi.
+    private static let batchSize = 200
     /// Échec du premier chargement, affiché à la place de la collection.
     private(set) var loadError: String?
     /// Compte les débuts et fins d'envoi : une réponse lue pendant un envoi est relue.
@@ -55,21 +57,44 @@ final class Library {
 
     // MARK: - Collection
 
-    /// Ajoute ou remplace un exemplaire. Posséder un jeu retire l'envie sur la même plateforme.
+    /// Ajoute ou remplace des exemplaires. Posséder un jeu retire l'envie sur la même plateforme.
+    /// Renvoie ceux qui n'ont pas pu être enregistrés.
+    @discardableResult
+    func save(_ batch: [CollectionItem]) async -> [CollectionItem] {
+        var remaining = batch[...]
+        while !remaining.isEmpty {
+            let part = remaining.prefix(Self.batchSize)
+            guard await send(part) else { return Array(remaining) }
+            remaining = remaining.dropFirst(Self.batchSize)
+        }
+        return []
+    }
+
     func save(_ item: CollectionItem) async {
-        let previous = items.first { $0.id == item.id }
-        var item = item
-        item.modifiedAt = nextStamp(after: previous?.modifiedAt)
-        let fulfilled = wishes.filter { $0.game.id == item.game.id && $0.platform.id == item.platform.id }
-        replace(item.id, with: item)
+        await save([item])
+    }
+
+    private func send(_ batch: ArraySlice<CollectionItem>) async -> Bool {
+        let known = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let stamped = batch.map { item in
+            var item = item
+            item.modifiedAt = nextStamp(after: known[item.id]?.modifiedAt)
+            return item
+        }
+        let fulfilled = wishes.filter { wish in
+            stamped.contains { $0.game.id == wish.game.id && $0.platform.id == wish.platform.id }
+        }
+        stamped.forEach { replace($0.id, with: $0) }
         wishes.removeAll { fulfilled.contains($0) }
-        await send {
-            try await self.api.send("POST", "collection", body: ItemBatch(items: [ItemUpload(item)]))
+        return await send {
+            try await self.api.send("POST", "collection", body: ItemBatch(items: stamped.map(ItemUpload.init)))
         } undo: {
             // Un changement plus récent a déjà pris le relais : ne pas l'annuler.
-            guard self.items.first(where: { $0.id == item.id }) == item else { return }
-            self.replace(item.id, with: previous)
-            self.wishes += fulfilled
+            let untouched = stamped.filter { item in self.items.first { $0.id == item.id } == item }
+            untouched.forEach { self.replace($0.id, with: known[$0.id]) }
+            self.wishes += fulfilled.filter { wish in
+                untouched.contains { $0.game.id == wish.game.id && $0.platform.id == wish.platform.id }
+            }
         }
     }
 
@@ -119,7 +144,8 @@ final class Library {
         try await api.send("DELETE", "\(path)/\(id.uuidString.lowercased())", query: ["modified_at": stamp])
     }
 
-    private func send(_ request: () async throws -> Void, undo: () -> Void) async {
+    @discardableResult
+    private func send(_ request: () async throws -> Void, undo: () -> Void) async -> Bool {
         changes += 1
         isSending += 1
         defer {
@@ -128,9 +154,11 @@ final class Library {
         }
         do {
             try await request()
+            return true
         } catch {
             undo()
             self.error = error.localizedDescription
+            return false
         }
     }
 

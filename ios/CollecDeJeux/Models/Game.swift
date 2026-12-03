@@ -48,7 +48,7 @@ nonisolated struct GameDetail: Decodable, Sendable {
         let complete: Int?
     }
 
-    struct Franchise: Decodable, Sendable {
+    struct Franchise: Decodable, Hashable, Sendable {
         let id: Int
         let name: String
     }

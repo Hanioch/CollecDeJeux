@@ -154,6 +154,83 @@ final class DemoTests: XCTestCase {
         keep("c8 stats bas")
     }
 
+    /// Même compte que testCollection.
+    @MainActor func testCatalog() throws {
+        let field = try signIn()
+        openStudio(from: field)
+        let follow = app.buttons["Suivre FromSoftware"]
+        sleep(3)
+        keep("d1 studio")
+        follow.tap()
+        sleep(1)
+        XCTAssert(follow.isSelected)
+        app.buttons["Tout sélectionner"].tap()
+        let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ajouter ' AND label ENDSWITH 'à ma collection'")).firstMatch
+        XCTAssert(add.waitForExistence(timeout: 5))
+        keep("d2 tout")
+        add.tap()
+        sleep(2)
+        keep("d3 lot complet")
+        app.swipeDown(velocity: .fast)
+        XCTAssert(app.buttons["Tout désélectionner"].waitForExistence(timeout: 5))
+        sleep(1)
+        app.buttons["Tout désélectionner"].tap()
+
+        // Trois jeux, sur PS5 pour le lot.
+        for name in ["Elden Ring Nightreign", "Armored Core VI: Fires of Rubicon", "Sekiro: Shadows Die Twice"] {
+            let box = app.buttons["Sélectionner \(name)"]
+            for _ in 0..<15 where !(box.exists && box.frame.maxY < app.frame.maxY - 200) { app.swipeUp(velocity: .slow) }
+            box.tap()
+        }
+        keep("d4 trois")
+        app.buttons["Ajouter 3 jeux à ma collection"].tap()
+        let ps5 = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'PS5 ('")).firstMatch
+        XCTAssert(ps5.waitForExistence(timeout: 5))
+        ps5.tap()
+        app.buttons["Fini"].firstMatch.tap()
+        app.swipeUp()
+        sleep(1)
+        let sekiro = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Sekiro'")).allElementsBoundByIndex.last { $0.isHittable }
+        sekiro?.tap()
+        sleep(1)
+        app.swipeUp()
+        sleep(1)
+        keep("d5 ajuster")
+        app.buttons["PS4"].firstMatch.tap()
+        sleep(1)
+        keep("d6 prêt")
+        app.buttons["Ajouter 3 jeux"].tap()
+        sleep(3)
+        keep("d7 possédés")
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+
+        app.buttons["Retour"].tap()
+        let franchise = app.buttons["Elden Ring"].firstMatch
+        for _ in 0..<3 where !franchise.isHittable { app.swipeUp() }
+        franchise.tap()
+        XCTAssert(app.buttons["Tout sélectionner"].waitForExistence(timeout: 20))
+        sleep(3)
+        keep("d8 licence")
+        XCTAssertFalse(follow.exists)
+
+        app.terminate()
+        app.launch()
+        openStudio(from: app.textFields["Titre d'un jeu"])
+        sleep(2)
+        XCTAssert(follow.isSelected)
+    }
+
+    @MainActor private func openStudio(from field: XCUIElement) {
+        type("elden ring", in: field)
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Elden Ring'")).firstMatch
+        XCTAssert(row.waitForExistence(timeout: 20))
+        row.tap()
+        XCTAssert(app.buttons["FromSoftware"].firstMatch.waitForExistence(timeout: 20))
+        sleep(1)
+        app.buttons["FromSoftware"].firstMatch.tap()
+        XCTAssert(app.buttons["Tout sélectionner"].waitForExistence(timeout: 20))
+    }
+
     /// Démarre l'app, se connecte si besoin et renvoie le champ de recherche.
     @MainActor private func signIn(showsRefusal: Bool = false) throws -> XCUIElement {
         let environment = ProcessInfo.processInfo.environment

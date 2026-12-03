@@ -29,12 +29,14 @@ enum AppTab: String, CaseIterable, Identifiable {
 struct MainTabs: View {
     @State private var selection: AppTab = .search
     @State private var library: Library
+    @State private var follows: Follows
     private let api: APIClient
 
     /// Créée à chaque connexion : la collection d'un compte ne reste pas pour le suivant.
     init(api: APIClient) {
         self.api = api
         _library = State(initialValue: Library(api: api))
+        _follows = State(initialValue: Follows(api: api))
     }
 
     var body: some View {
@@ -52,13 +54,17 @@ struct MainTabs: View {
         .background(Color.tabBar)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .environment(library)
+        .environment(follows)
         .task { await library.load() }
-        .alert("Action impossible", isPresented: Binding { library.error != nil } set: { if !$0 { library.error = nil } }) {
+        .task { await follows.load() }
+        .alert("Action impossible", isPresented: Binding { failure != nil } set: { if !$0 { library.error = nil; follows.error = nil } }) {
             Button("OK") {}
         } message: {
-            Text(library.error ?? "")
+            Text(failure ?? "")
         }
     }
+
+    private var failure: String? { library.error ?? follows.error }
 
     @ViewBuilder private func root(_ tab: AppTab) -> some View {
         switch tab {
