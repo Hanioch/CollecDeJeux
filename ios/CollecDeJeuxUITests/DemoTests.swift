@@ -266,6 +266,54 @@ final class DemoTests: XCTestCase {
         XCTAssert(app.buttons["Modifier l'exemplaire Nintendo Switch"].waitForExistence(timeout: 5))
     }
 
+    /// Elden Ring est en deux exemplaires, PC et PS5.
+    @MainActor func testCollectionButton() throws {
+        _ = try signIn()
+        app.buttons["Collection"].firstMatch.tap()
+        let elden = app.buttons["Elden Ring, PlayStation 5, En cours"]
+        XCTAssert(elden.waitForExistence(timeout: 20))
+        elden.tap()
+        let collection = app.scrollViews.buttons["Collection"].firstMatch
+        XCTAssert(collection.waitForExistence(timeout: 10))
+        sleep(3)
+        let ps5 = app.buttons["Modifier l'exemplaire PlayStation 5"], pc = app.buttons["Modifier l'exemplaire PC (Microsoft Windows)"]
+
+        collection.tap()
+        XCTAssert(app.alerts.buttons["Ajouter un exemplaire"].waitForExistence(timeout: 5))
+        sleep(1)
+        keep("f1 deux")
+        app.alerts.buttons["Ajouter un exemplaire"].tap()
+        XCTAssert(app.staticTexts["Ajouter à ma collection"].waitForExistence(timeout: 5))
+        app.staticTexts["Ajouter à ma collection"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        XCTAssert(app.staticTexts["Ajouter à ma collection"].waitForNonExistence(timeout: 5))
+
+        collection.tap()
+        app.alerts.buttons["Supprimer un exemplaire"].tap()
+        XCTAssert(app.alerts["Lequel supprimer ?"].waitForExistence(timeout: 5))
+        sleep(1)
+        keep("f2 lequel")
+        app.alerts.buttons["PC, Physique, Standard"].tap()
+        XCTAssert(pc.waitForNonExistence(timeout: 5))
+
+        collection.tap()
+        XCTAssert(app.alerts["Veux-tu le supprimer de ta collection ?"].waitForExistence(timeout: 5))
+        sleep(1)
+        keep("f3 un seul")
+        app.alerts.buttons["Annuler"].tap()
+        app.swipeUp()
+        XCTAssert(ps5.waitForExistence(timeout: 5))
+        app.swipeDown()
+        collection.tap()
+        app.alerts.buttons["Supprimer"].tap()
+        XCTAssert(ps5.waitForNonExistence(timeout: 5))
+
+        // Plus aucun exemplaire : le bouton ajoute.
+        collection.tap()
+        XCTAssert(app.staticTexts["Ajouter à ma collection"].waitForExistence(timeout: 5))
+        sleep(2)
+    }
+
     @MainActor func testCatalog() throws {
         let field = try signIn()
         openStudio(from: field)

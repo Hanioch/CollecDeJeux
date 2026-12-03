@@ -23,6 +23,8 @@ struct GameView: View {
     @State private var error: String?
     @State private var sheet: Sheet?
     @State private var box: GameBox?
+    @State private var asksCollection = false
+    @State private var picksDeletion = false
 
     private var game: Game { detail?.game ?? initial }
 
@@ -49,6 +51,10 @@ struct GameView: View {
         .task { if detail == nil { await load() } }
         .task { if !library.hasLoaded { await library.load() } }
         .showsBox($box, api: api)
+        .modifier(CollectionAlerts(
+            copies: library.copies(of: game), asks: $asksCollection, picksDeletion: $picksDeletion,
+            add: { sheet = .add }, delete: { copy in Task { await library.delete(copy) } }
+        ))
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .add: CopyForm(game: game, editions: detail?.editions ?? [])
@@ -122,7 +128,9 @@ struct GameView: View {
         ActionRow {
             ToggleActionButton(
                 title: "Collection", icon: "shippingbox", tint: .collection, isOn: !library.copies(of: game).isEmpty
-            ) { sheet = .add }
+            ) {
+                if library.copies(of: game).isEmpty { sheet = .add } else { asksCollection = true }
+            }
             ToggleActionButton(
                 title: "Envie", icon: "heart", tint: .wish, isOn: !library.wishes(for: game).isEmpty, action: wish
             )
@@ -205,6 +213,50 @@ struct GameView: View {
         } catch {
             if !(error is CancellationError), detail == nil { self.error = error.localizedDescription }
         }
+    }
+}
+
+/// Bouton Collection d'un jeu déjà possédé : supprimer, ou ajouter un autre exemplaire.
+private struct CollectionAlerts: ViewModifier {
+    let copies: [CollectionItem]
+    @Binding var asks: Bool
+    @Binding var picksDeletion: Bool
+    let add: () -> Void
+    let delete: (CollectionItem) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                copies.count > 1 ? "Tu as \(copies.count) exemplaires" : "Veux-tu le supprimer de ta collection ?",
+                isPresented: $asks
+            ) {
+                if copies.count > 1 {
+                    Button("Ajouter un exemplaire", action: add)
+                    Button("Supprimer un exemplaire", role: .destructive) { picksDeletion = true }
+                } else if let copy = copies.first {
+                    Button("Supprimer", role: .destructive) { delete(copy) }
+                    Button("Ajouter un autre exemplaire", action: add)
+                }
+                Button("Annuler", role: .cancel) {}
+            } message: {
+                if copies.count > 1 {
+                    Text("Veux-tu en ajouter un nouveau ou en supprimer un ?")
+                } else if let copy = copies.first {
+                    Text("\(name(copy)). Son statut et son édition seront perdus.")
+                }
+            }
+            .alert("Lequel supprimer ?", isPresented: $picksDeletion) {
+                ForEach(copies) { copy in
+                    Button(name(copy), role: .destructive) { delete(copy) }
+                }
+                Button("Annuler", role: .cancel) {}
+            } message: {
+                Text("Son statut et son édition seront perdus.")
+            }
+    }
+
+    private func name(_ copy: CollectionItem) -> String {
+        "\(CaseStyle.of(copy.platform).label(for: copy.platform)), \(copy.format.label), \(copy.edition)"
     }
 }
 
