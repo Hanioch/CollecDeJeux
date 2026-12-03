@@ -45,6 +45,10 @@ def _ids(values):
     return "(" + ",".join(str(int(v)) for v in values) + ")"
 
 
+# Ni DLC, ni mods, ni éditions.
+MAIN_GAMES = f"{PLAYABLE} & game_type = {_ids(MAIN_TYPES)}"
+
+
 def _clean(text):
     """Retire ce qui pourrait sortir de la chaîne Apicalypse."""
     return re.sub(r'["\\*;\x00-\x1f]', " ", text).strip()[:100]
@@ -139,27 +143,44 @@ def _fold(text):
     return "".join(c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c))
 
 
-def _ranked_search(text):
-    """IGDB classe mal et interdit le tri d'une recherche : on reclasse ses 500 premiers résultats.
+def _words(text):
+    """Mots sans accents ni ponctuation, comme dans les `slug` d'IGDB."""
+    return re.findall(r"[a-z0-9]+", _fold(text))
 
-    D'abord le titre exact, puis les titres contenant tous les mots, puis les plus notés.
+
+def _ranked_search(text):
+    """Jeux trouvés par IGDB, qui ne connaît que les mots entiers, et par morceaux de mots (« the wit »).
+
+    Classement : titre exact, mots qui commencent comme la recherche, mots entiers, mots contenus, puis les plus notés.
     """
-    folded = _fold(text)
-    key = "search:" + hashlib.sha256(folded.encode()).hexdigest()
+    folded, words = _fold(text), _words(text)[:10]
+    key = "search6:" + hashlib.sha256(folded.encode()).hexdigest()
     ids = cache.get(key)
     if ids is None:
-        rows = igdb.query(
-            "games",
-            f'fields name,total_rating_count,game_status; search "{text}";'
-            f" where version_parent = null & game_type = {_ids(SEARCH_TYPES)}; limit {IGDB_MAX};",
-        )
+        fields = "fields name,total_rating_count,game_status;"
+        where = f"where version_parent = null & game_type = {_ids(SEARCH_TYPES)}"
+        # Deux requêtes à la suite : IGDB ne renvoie rien pour un `search` dans une multiquery.
+        found = igdb.query("games", f'{fields} search "{text}"; {where}; limit {IGDB_MAX};')
+        if words:
+            # Le slug n'a pas d'accents : « pokemon » trouve « Pokémon ».
+            parts = " & ".join(f'slug ~ *"{word}"*' for word in words)
+            found = found + igdb.query(
+                "games", f"{fields} {where} & {parts}; sort total_rating_count desc; limit {IGDB_MAX};"
+            )
+        rows = {r["id"]: r for r in found}.values()
         rows = [r for r in rows if r.get("game_status") != CANCELLED]
 
         def rank(row):
             name = _fold(row["name"])
+            tokens = _words(name)
+            # « gta » : Grand Theft Auto.
+            short = len(words) == 1 and len(words[0]) > 2 and "".join(t[0] for t in tokens).startswith(words[0])
             return (
                 name != folded,
-                not all(word in name for word in folded.split()),
+                not (short or all(any(token.startswith(word) for token in tokens) for word in words)),
+                # « the » : « The Witcher » avant « Grand Theft Auto ». Le dernier mot est peut-être inachevé.
+                not (short or all(word in tokens for word in words[:-1] or words if len(word) > 2)),
+                not (short or all(word in name for word in words)),
                 -row.get("total_rating_count", 0),
             )
 
@@ -246,12 +267,25 @@ def company_page(pk):
 
 
 def franchise_games(franchise):
-    key = f"franchise:{franchise.pk}"
+    # IGDB a souvent deux fois la même licence (« Mario Kart »), avec des jeux différents : on les réunit.
+    same = list(Franchise.objects.filter(name=franchise.name).order_by("pk"))
+    key = "franchise2:" + ",".join(str(f.pk) for f in same)
     ids = cache.get(key)
     if ids is None:
-        endpoint = "franchises" if franchise.kind == Franchise.Kind.FRANCHISE else "collections"
-        rows = igdb.query(endpoint, f"fields games; where id = {franchise.igdb_id};")
-        ids = _fetch_main_games(rows[0].get("games", []) if rows else [])
+        # Par les jeux : la liste `games` de certaines licences (« Mario Bros. ») est vide chez IGDB.
+        # `franchise` est l'ancien champ, parfois le seul rempli.
+        links = []
+        for f in same:
+            fields = ["franchises", "franchise"] if f.kind == Franchise.Kind.FRANCHISE else ["collections"]
+            links += [f"{field} = ({f.igdb_id})" for field in fields]
+        where = f"({' | '.join(links)}) & {MAIN_GAMES}"
+        body = f"{LIST_FIELDS} where {where}; sort id asc; limit {IGDB_MAX};"
+        rows, last = [], IGDB_MAX
+        while last == IGDB_MAX:
+            part = igdb.query("games", f"{body} offset {len(rows)};")
+            rows, last = rows + part, len(part)
+        save_list(rows)
+        ids = [r["id"] for r in rows]
         cache.set(key, ids, 24 * HOUR)
     return _by_date(load_games(ids))
 
@@ -262,8 +296,7 @@ def _fetch_main_games(ids):
     for start in range(0, len(ids), IGDB_MAX):
         kept += igdb.query(
             "games",
-            f"{LIST_FIELDS} where id = {_ids(ids[start : start + IGDB_MAX])} & {PLAYABLE}"
-            f" & game_type = {_ids(MAIN_TYPES)}; limit {IGDB_MAX};",
+            f"{LIST_FIELDS} where id = {_ids(ids[start : start + IGDB_MAX])} & {MAIN_GAMES}; limit {IGDB_MAX};",
         )
     save_list(kept)
     return [r["id"] for r in kept]

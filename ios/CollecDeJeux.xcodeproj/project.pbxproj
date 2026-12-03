@@ -6,212 +6,160 @@
 	objectVersion = 77;
 	objects = {
 
-		C0DE00000000000000000100 /* CollecDeJeuxUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CollecDeJeuxUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		C0DE00000000000000000101 /* CollecDeJeuxUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = CollecDeJeuxUITests; sourceTree = "<group>"; };
-		C0DE0000000000000000010A = {
+/* Begin PBXContainerItemProxy section */
+		C0DE0000000000000000001A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = C0DE00000000000000000001;
+			containerPortal = C0DE00000000000000000001 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = C0DE00000000000000000008;
 			remoteInfo = CollecDeJeux;
 		};
-		C0DE00000000000000000109 = {
-			isa = PBXTargetDependency;
-			target = C0DE00000000000000000008;
-			targetProxy = C0DE0000000000000000010A;
+		C0DE0000000000000000010A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C0DE00000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0DE00000000000000000008;
+			remoteInfo = CollecDeJeux;
 		};
-		C0DE00000000000000000102 /* CollecDeJeuxUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = C0DE00000000000000000106;
-			buildPhases = (
-				C0DE00000000000000000103,
-				C0DE00000000000000000104,
-				C0DE00000000000000000105,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				C0DE00000000000000000109,
-			);
-			fileSystemSynchronizedGroups = (
-				C0DE00000000000000000101,
-			);
-			name = CollecDeJeuxUITests;
-			productName = CollecDeJeuxUITests;
-			productReference = C0DE00000000000000000100;
-			productType = "com.apple.product-type.bundle.ui-testing";
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		C0DE00000000000000000006 /* CollecDeJeux.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CollecDeJeux.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DE00000000000000000007 /* CollecDeJeuxTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CollecDeJeuxTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DE00000000000000000100 /* CollecDeJeuxUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CollecDeJeuxUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		C0DE00000000000000000004 /* CollecDeJeux */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CollecDeJeux;
+			sourceTree = "<group>";
 		};
-		C0DE00000000000000000103 = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
+		C0DE00000000000000000005 /* CollecDeJeuxTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CollecDeJeuxTests;
+			sourceTree = "<group>";
 		};
-		C0DE00000000000000000104 = {
+		C0DE00000000000000000101 /* CollecDeJeuxUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CollecDeJeuxUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C0DE0000000000000000000B /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		C0DE00000000000000000105 = {
-			isa = PBXResourcesBuildPhase;
+		C0DE0000000000000000000E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		C0DE00000000000000000107 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collecdejeux.uitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
-				SWIFT_VERSION = 5.0;
-				TEST_TARGET_NAME = CollecDeJeux;
-			};
-			name = Debug;
-		};
-		C0DE00000000000000000108 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collecdejeux.uitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
-				SWIFT_VERSION = 5.0;
-				TEST_TARGET_NAME = CollecDeJeux;
-			};
-			name = Release;
-		};
-		C0DE00000000000000000106 = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				C0DE00000000000000000107,
-				C0DE00000000000000000108,
+		C0DE00000000000000000104 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
+			runOnlyForDeploymentPostprocessing = 0;
 		};
-		C0DE00000000000000000006 /* CollecDeJeux.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CollecDeJeux.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		C0DE00000000000000000007 /* CollecDeJeuxTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CollecDeJeuxTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		C0DE00000000000000000004 /* CollecDeJeux */ = {isa = PBXFileSystemSynchronizedRootGroup; path = CollecDeJeux; sourceTree = "<group>"; };
-		C0DE00000000000000000005 /* CollecDeJeuxTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = CollecDeJeuxTests; sourceTree = "<group>"; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
 		C0DE00000000000000000002 = {
 			isa = PBXGroup;
 			children = (
-				C0DE00000000000000000004,
-				C0DE00000000000000000005,
-				C0DE00000000000000000101,
-				C0DE00000000000000000003,
+				C0DE00000000000000000004 /* CollecDeJeux */,
+				C0DE00000000000000000005 /* CollecDeJeuxTests */,
+				C0DE00000000000000000101 /* CollecDeJeuxUITests */,
+				C0DE00000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
 		C0DE00000000000000000003 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				C0DE00000000000000000006,
-				C0DE00000000000000000007,
-				C0DE00000000000000000100,
+				C0DE00000000000000000006 /* CollecDeJeux.app */,
+				C0DE00000000000000000007 /* CollecDeJeuxTests.xctest */,
+				C0DE00000000000000000100 /* CollecDeJeuxUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		C0DE0000000000000000001A = {
-			isa = PBXContainerItemProxy;
-			containerPortal = C0DE00000000000000000001;
-			proxyType = 1;
-			remoteGlobalIDString = C0DE00000000000000000008;
-			remoteInfo = CollecDeJeux;
-		};
-		C0DE00000000000000000019 = {
-			isa = PBXTargetDependency;
-			target = C0DE00000000000000000008;
-			targetProxy = C0DE0000000000000000001A;
-		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
 		C0DE00000000000000000008 /* CollecDeJeux */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = C0DE00000000000000000011;
+			buildConfigurationList = C0DE00000000000000000011 /* Build configuration list for PBXNativeTarget "CollecDeJeux" */;
 			buildPhases = (
-				C0DE0000000000000000000A,
-				C0DE0000000000000000000B,
-				C0DE0000000000000000000C,
+				C0DE0000000000000000000A /* Sources */,
+				C0DE0000000000000000000B /* Frameworks */,
+				C0DE0000000000000000000C /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				C0DE00000000000000000004,
+				C0DE00000000000000000004 /* CollecDeJeux */,
 			);
 			name = CollecDeJeux;
 			productName = CollecDeJeux;
-			productReference = C0DE00000000000000000006;
+			productReference = C0DE00000000000000000006 /* CollecDeJeux.app */;
 			productType = "com.apple.product-type.application";
 		};
 		C0DE00000000000000000009 /* CollecDeJeuxTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = C0DE00000000000000000012;
+			buildConfigurationList = C0DE00000000000000000012 /* Build configuration list for PBXNativeTarget "CollecDeJeuxTests" */;
 			buildPhases = (
-				C0DE0000000000000000000D,
-				C0DE0000000000000000000E,
-				C0DE0000000000000000000F,
+				C0DE0000000000000000000D /* Sources */,
+				C0DE0000000000000000000E /* Frameworks */,
+				C0DE0000000000000000000F /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				C0DE00000000000000000019,
+				C0DE00000000000000000019 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				C0DE00000000000000000005,
+				C0DE00000000000000000005 /* CollecDeJeuxTests */,
 			);
 			name = CollecDeJeuxTests;
 			productName = CollecDeJeuxTests;
-			productReference = C0DE00000000000000000007;
+			productReference = C0DE00000000000000000007 /* CollecDeJeuxTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		C0DE0000000000000000000A = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+		C0DE00000000000000000102 /* CollecDeJeuxUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0DE00000000000000000106 /* Build configuration list for PBXNativeTarget "CollecDeJeuxUITests" */;
+			buildPhases = (
+				C0DE00000000000000000103 /* Sources */,
+				C0DE00000000000000000104 /* Frameworks */,
+				C0DE00000000000000000105 /* Resources */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		C0DE0000000000000000000B = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+			buildRules = (
 			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		C0DE0000000000000000000C = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+			dependencies = (
+				C0DE00000000000000000109 /* PBXTargetDependency */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		C0DE0000000000000000000D = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+			fileSystemSynchronizedGroups = (
+				C0DE00000000000000000101 /* CollecDeJeuxUITests */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
+			name = CollecDeJeuxUITests;
+			productName = CollecDeJeuxUITests;
+			productReference = C0DE00000000000000000100 /* CollecDeJeuxUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
-		C0DE0000000000000000000E = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		C0DE0000000000000000000F = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
 		C0DE00000000000000000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
@@ -222,7 +170,7 @@
 					};
 				};
 			};
-			buildConfigurationList = C0DE00000000000000000010;
+			buildConfigurationList = C0DE00000000000000000010 /* Build configuration list for PBXProject "CollecDeJeux" */;
 			developmentRegion = fr;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -231,15 +179,79 @@
 			);
 			mainGroup = C0DE00000000000000000002;
 			preferredProjectObjectVersion = 77;
-			productRefGroup = C0DE00000000000000000003;
+			productRefGroup = C0DE00000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				C0DE00000000000000000008,
-				C0DE00000000000000000009,
-				C0DE00000000000000000102,
+				C0DE00000000000000000008 /* CollecDeJeux */,
+				C0DE00000000000000000009 /* CollecDeJeuxTests */,
+				C0DE00000000000000000102 /* CollecDeJeuxUITests */,
 			);
 		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C0DE0000000000000000000C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE0000000000000000000F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE00000000000000000105 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C0DE0000000000000000000A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE0000000000000000000D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE00000000000000000103 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C0DE00000000000000000019 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0DE00000000000000000008 /* CollecDeJeux */;
+			targetProxy = C0DE0000000000000000001A /* PBXContainerItemProxy */;
+		};
+		C0DE00000000000000000109 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0DE00000000000000000008 /* CollecDeJeux */;
+			targetProxy = C0DE0000000000000000010A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
 		C0DE00000000000000000013 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -295,13 +307,17 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = CollecDeJeux.entitlements;
+				DEVELOPMENT_TEAM = 5XL7F3V4J2;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Collessio;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collecdejeux;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collessio;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
@@ -311,13 +327,17 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = CollecDeJeux.entitlements;
+				DEVELOPMENT_TEAM = 5XL7F3V4J2;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Collessio;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collecdejeux;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collessio;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
@@ -326,7 +346,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collecdejeux.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collessio.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CollecDeJeux.app/CollecDeJeux";
 			};
@@ -336,39 +356,74 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collecdejeux.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collessio.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CollecDeJeux.app/CollecDeJeux";
 			};
 			name = Release;
 		};
-		C0DE00000000000000000010 = {
+		C0DE00000000000000000107 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collessio.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = CollecDeJeux;
+			};
+			name = Debug;
+		};
+		C0DE00000000000000000108 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = be.boubker.collessio.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = CollecDeJeux;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C0DE00000000000000000010 /* Build configuration list for PBXProject "CollecDeJeux" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C0DE00000000000000000013,
-				C0DE00000000000000000014,
+				C0DE00000000000000000013 /* Debug */,
+				C0DE00000000000000000014 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C0DE00000000000000000011 = {
+		C0DE00000000000000000011 /* Build configuration list for PBXNativeTarget "CollecDeJeux" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C0DE00000000000000000015,
-				C0DE00000000000000000016,
+				C0DE00000000000000000015 /* Debug */,
+				C0DE00000000000000000016 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C0DE00000000000000000012 = {
+		C0DE00000000000000000012 /* Build configuration list for PBXNativeTarget "CollecDeJeuxTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C0DE00000000000000000017,
-				C0DE00000000000000000018,
+				C0DE00000000000000000017 /* Debug */,
+				C0DE00000000000000000018 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		C0DE00000000000000000106 /* Build configuration list for PBXNativeTarget "CollecDeJeuxUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0DE00000000000000000107 /* Debug */,
+				C0DE00000000000000000108 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
 	};
-	rootObject = C0DE00000000000000000001;
+	rootObject = C0DE00000000000000000001 /* Project object */;
 }

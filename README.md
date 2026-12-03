@@ -2,7 +2,7 @@
 
 Application iPhone gratuite pour tenir sa collection de jeux vidéo : recherche, fiches, collection et
 liste d'envie, studios et consoles suivis, planning des sorties, nouveautés. Elle reste utilisable hors ligne.
-Le projet Xcode et l'identifiant technique gardent le nom d'origine, CollecDeJeux.
+Le projet Xcode garde le nom d'origine, CollecDeJeux.
 
 | Dossier | Contenu |
 |---|---|
@@ -104,7 +104,7 @@ L'app joint `http://localhost:8000`.
 
 ### Sign in with Apple
 
-Il faut un compte Apple Developer payant. Mets l'identifiant de l'app (`be.boubker.collecdejeux`) dans
+Il faut un compte Apple Developer payant. Mets l'identifiant de l'app (`be.boubker.collessio`) dans
 `APPLE_BUNDLE_ID` du `.env`, et relance le serveur. Si tu changes l'identifiant dans Xcode, change-le aussi ici.
 
 ### Synopsis en français

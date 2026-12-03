@@ -47,16 +47,37 @@ def test_search_is_saved_and_cached(client, fake):
     assert data["results"][0]["platforms"][0]["abbreviation"] == "Switch"
     assert data["next_page"] is None
     assert client.get(URL + "search/games?q=jeu").data == data
-    assert len(fake.calls) == 2
+    assert len(fake.calls) == 3
     assert Game.objects.get(pk=1).genres.get().pk == 12
 
 
 def test_search_text_cannot_escape_the_query(client, fake):
     client.get(URL + "search/games", {"q": 'a"; fields *; where id = 1; \\'})
-    body = fake.calls[0][1]
-    assert body.count('"') == 2 and "fields *" not in body
+    full, parts = (body for _, body in fake.calls)
+    assert full.count('"') == 2 and "fields *" not in full
+    assert parts.count('"') == 2 * parts.count("slug ~") and "fields *" not in parts
     assert client.get(URL + "search/games?q=").data["results"] == []
-    assert len(fake.calls) == 1
+    assert len(fake.calls) == 2
+
+
+def test_search_by_parts_of_words(client, fake):
+    fake.answers["games"] = [
+        row(1, name="Blithe Switch", total_rating_count=99),
+        row(2, name="The Witcher", total_rating_count=5),
+    ]
+    data = client.get(URL + "search/games", {"q": "Thé wit"}).data
+    assert [g["id"] for g in data["results"]] == [2, 1]
+    assert 'slug ~ *"the"* & slug ~ *"wit"*' in fake.calls[1][1]
+
+
+def test_search_ranks_whole_words_and_initials_first(client, fake):
+    fake.answers["games"] = [
+        row(1, name="Grand Theft Auto V", total_rating_count=99),
+        row(2, name="The Witcher", total_rating_count=5),
+        row(3, name="Ragtag", total_rating_count=500),
+    ]
+    found = {q: client.get(URL + "search/games", {"q": q}).data["results"][0]["id"] for q in ("the", "gta")}
+    assert found == {"the": 2, "gta": 1}
 
 
 def test_pagination_and_bad_parameters(client, fake):
@@ -121,10 +142,12 @@ def test_big_company_is_fetched_in_chunks(client, fake):
 
 def test_franchise_page(client, fake):
     franchise = Franchise.objects.create(kind="collection", igdb_id=5, name="Série")
-    fake.answers["collections"] = [{"id": 5, "games": [1]}]
+    Franchise.objects.create(kind="franchise", igdb_id=9, name="Série")
     fake.answers["games"] = [row(1)]
     data = client.get(URL + f"franchises/{franchise.pk}").data
     assert data["name"] == "Série" and len(data["games"]) == 1
+    # Les deux licences du même nom sont réunies.
+    assert "(collections = (5) | franchises = (9) | franchise = (9))" in fake.calls[0][1]
 
 
 def test_news_uses_favorites_and_hides_erotic(client, user, fake):

@@ -15,7 +15,7 @@ nonisolated protocol TokenStore: Sendable {
 nonisolated struct KeychainTokenStore: TokenStore {
     private var query: [CFString: Any] { [
         kSecClass: kSecClassGenericPassword,
-        kSecAttrService: "be.boubker.collecdejeux.session",
+        kSecAttrService: "be.boubker.collessio.session",
         kSecAttrAccount: "tokens",
     ] }
 

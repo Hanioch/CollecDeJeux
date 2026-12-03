@@ -6,7 +6,7 @@ from django.core.management import CommandError, call_command
 from django.utils import timezone
 
 from catalog import igdb, services
-from catalog.models import Game, Genre, Platform, ReleaseDate
+from catalog.models import Franchise, Game, Genre, Platform, ReleaseDate
 
 pytestmark = pytest.mark.django_db
 
@@ -126,3 +126,19 @@ def test_show_game_command(api):
     api.answer = {"game": [], "times": [], "editions": []}
     with pytest.raises(CommandError, match="11111"):
         call_command("show_game", "11111")
+
+
+@pytest.mark.parametrize(
+    ("title", "names", "expected"),
+    [
+        ("Mario Kart 64", ["Mario", "Mario Bros.", "Mario Kart"], "Mario Kart"),
+        ("Call of Duty: Black Ops II", ["Call of Duty", "Call of Duty: Black Ops"], "Call of Duty"),
+        ("Final Fantasy VII Remake", ["Final Fantasy", "Final Fantasy VII"], "Final Fantasy"),
+        ("Halo", ["Microsoft", "Halo"], "Microsoft"),
+        ("Yoshi's Story", ["Mario", "Yoshi"], "Yoshi"),
+        ("Autre", [], None),
+    ],
+)
+def test_main_franchise(title, names, expected):
+    found = services._main_franchise(title, [Franchise(name=n) for n in names])
+    assert (found and found.name) == expected

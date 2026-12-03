@@ -1,5 +1,6 @@
 """Remplissage du cache local à partir d'IGDB."""
 
+import re
 from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
@@ -89,11 +90,13 @@ def save_game(data, times):
     game.platforms.set([_platform(p) for p in data.get("platforms", [])])
 
     # Ordre de préférence pour la licence affichée.
-    main = [data["franchise"]] if data.get("franchise") else []
-    franchises = [_franchise(Franchise.Kind.FRANCHISE, f) for f in main + data.get("franchises", [])]
+    # `franchise` est l'ancien champ d'IGDB, souvent dépassé : en dernier.
+    old = data.get("franchise")
+    current = [f for f in data.get("franchises", []) if not old or f["id"] != old["id"]]
+    franchises = [_franchise(Franchise.Kind.FRANCHISE, f) for f in current + ([old] if old else [])]
     franchises += [_franchise(Franchise.Kind.COLLECTION, c) for c in data.get("collections", [])]
     game.franchises.set(franchises)
-    game.main_franchise = franchises[0] if franchises else None
+    game.main_franchise = _main_franchise(game.name, franchises)
     game.save(update_fields=["main_franchise"])
 
     save_companies([data])
@@ -205,6 +208,24 @@ def _platform(data):
             "logo_image_id": _image(data.get("platform_logo")),
         },
     )[0]
+
+
+def _main_franchise(title, franchises):
+    """La plus précise citée dans le titre (« Mario Kart » avant « Mario »), sinon la première.
+
+    Ne comptent pas : le titre lui-même, les sous-séries (« Call of Duty: Black Ops ») et les
+    épisodes (« Final Fantasy VII »), trop étroits pour retrouver toute la série.
+    """
+    title = title.lower()
+    series = [
+        f
+        for f in franchises
+        if re.search(rf"(?<!\w){re.escape(f.name.lower())}(?!\w)", title)
+        and f.name.lower() != title
+        and ":" not in f.name
+        and not re.search(r" ([IVX]+|\d+)$", f.name)
+    ]
+    return max(series, key=lambda f: len(f.name), default=franchises[0] if franchises else None)
 
 
 def _franchise(kind, data):
