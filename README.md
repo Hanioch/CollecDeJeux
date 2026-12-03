@@ -1,7 +1,8 @@
-# CollecDeJeux
+# Collessio
 
 Application iPhone gratuite pour tenir sa collection de jeux vidéo : recherche, fiches, collection et
 liste d'envie, studios et consoles suivis, planning des sorties, nouveautés. Elle reste utilisable hors ligne.
+Le projet Xcode et l'identifiant technique gardent le nom d'origine, CollecDeJeux.
 
 | Dossier | Contenu |
 |---|---|

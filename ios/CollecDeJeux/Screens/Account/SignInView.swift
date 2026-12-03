@@ -23,7 +23,7 @@ struct SignInView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("CollecDeJeux").textStyle(.screenTitle).accessibilityAddTraits(.isHeader)
+                    Text("Collessio").textStyle(.screenTitle).accessibilityAddTraits(.isHeader)
                     Text("Tes jeux, tes envies et les sorties à venir, au même endroit.")
                         .textStyle(.body, color: .textSecondary)
                 }

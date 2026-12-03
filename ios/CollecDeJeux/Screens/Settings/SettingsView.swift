@@ -98,7 +98,7 @@ private struct AboutView: View {
         Screen("À propos", isPushed: true) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("CollecDeJeux \(version)").textStyle(.headline)
+                    Text("Collessio \(version)").textStyle(.headline)
                     Text("Application gratuite, sans publicité et sans usage commercial.").textStyle(.body)
                     Link("Données : IGDB.com", destination: URL(string: "https://www.igdb.com")!)
                         .buttonStyle(LinkButtonStyle())
