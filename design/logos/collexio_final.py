@@ -1,4 +1,4 @@
-"""Version affinée du logo 1 de Collexio. Écrit dans collexio/final/."""
+"""Dessin du logo, repris par collessio.py."""
 import math
 
 from fontTools.pens.boundsPen import BoundsPen
