@@ -11,10 +11,10 @@ struct WelcomeView: View {
     @State private var submission = Submission()
     @State private var text = ""
 
-    init(api: APIClient) {
+    init(api: APIClient, store: OfflineStore) {
         self.api = api
-        _profile = State(initialValue: Profile(api: api))
-        _follows = State(initialValue: Follows(api: api))
+        _profile = State(initialValue: Profile(api: api, store: store))
+        _follows = State(initialValue: Follows(api: api, store: store))
     }
 
     var body: some View {

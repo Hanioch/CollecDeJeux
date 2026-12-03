@@ -4,6 +4,7 @@ struct PlanningView: View {
     let api: APIClient
 
     @Environment(Follows.self) private var follows
+    @Environment(OfflineStore.self) private var store
     @State private var planning: Planning?
     @State private var error: String?
     @State private var filter: PlanningEntry.Reason?
@@ -67,7 +68,8 @@ struct PlanningView: View {
     private func load() async {
         error = nil
         do {
-            planning = try await api.get("planning")
+            if planning == nil { planning = store.answer("planning") }
+            planning = try await store.get("planning", from: api)
         } catch {
             if !(error is CancellationError), planning == nil { self.error = error.localizedDescription }
         }

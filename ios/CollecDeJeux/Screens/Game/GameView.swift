@@ -18,6 +18,7 @@ struct GameView: View {
     }
 
     @Environment(Library.self) private var library
+    @Environment(OfflineStore.self) private var store
     @State private var detail: GameDetail?
     @State private var error: String?
     @State private var sheet: Sheet?
@@ -172,10 +173,13 @@ struct GameView: View {
 
     private func load() async {
         error = nil
+        let path = "games/\(initial.id)"
+        // Fiche déjà consultée : visible tout de suite, même sans réseau.
+        detail = store.answer(path)
         do {
-            detail = try await api.get("games/\(initial.id)")
+            detail = try await store.get(path, from: api)
         } catch {
-            if !(error is CancellationError) { self.error = error.localizedDescription }
+            if !(error is CancellationError), detail == nil { self.error = error.localizedDescription }
         }
     }
 }

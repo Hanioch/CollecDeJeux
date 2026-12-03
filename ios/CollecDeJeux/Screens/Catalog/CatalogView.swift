@@ -132,12 +132,7 @@ struct CatalogView: View {
     }
 
     private func add(_ items: [CollectionItem]) {
-        let ids = Set(items.map(\.game.id))
-        model.selection.subtract(ids)
-        Task {
-            // Ce qui n'a pas pu être envoyé reste coché, pour réessayer.
-            let failed = await library.save(items)
-            model.selection.formUnion(failed.map(\.game.id))
-        }
+        model.selection.subtract(items.map(\.game.id))
+        Task { await library.save(items) }
     }
 }

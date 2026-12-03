@@ -83,6 +83,7 @@ private struct PlatformFilter: View {
     @Binding var platformID: Int
     @Binding var platformName: String
     @State private var platforms: [Platform] = []
+    @Environment(OfflineStore.self) private var store
     @State private var error: String?
     @Environment(Follows.self) private var follows
     @Environment(\.dismiss) private var dismiss
@@ -126,7 +127,7 @@ private struct PlatformFilter: View {
     private func load() async {
         error = nil
         do {
-            platforms = try await api.get("platforms")
+            platforms = try await store.get("platforms", from: api)
         } catch {
             if !(error is CancellationError) { self.error = error.localizedDescription }
         }

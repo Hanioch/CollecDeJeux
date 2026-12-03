@@ -5,6 +5,7 @@ struct GenrePicker: View {
     let api: APIClient
     @Binding var selection: Set<Int>
     @State private var genres: [Tag] = []
+    @Environment(OfflineStore.self) private var store
     @State private var error: String?
 
     var body: some View {
@@ -32,7 +33,7 @@ struct GenrePicker: View {
         guard genres.isEmpty else { return }
         error = nil
         do {
-            genres = try await api.get("genres")
+            genres = try await store.get("genres", from: api)
         } catch {
             if !(error is CancellationError) { self.error = error.localizedDescription }
         }

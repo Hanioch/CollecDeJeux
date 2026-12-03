@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Observation
+import SwiftData
 
 /// État de connexion partagé par toute l'app.
 @Observable
@@ -16,16 +17,23 @@ final class Session {
 
     private(set) var state = State.loading
     let api: APIClient
+    let store: OfflineStore
 
-    init(api: APIClient) {
+    init(api: APIClient, store: OfflineStore = .inMemory()) {
         self.api = api
+        self.store = store
     }
 
     func start() async {
         await api.whenSignedOut { [weak self] in
             Task { @MainActor in self?.state = .signedOut }
         }
-        state = await api.isSignedIn ? .signedIn : .signedOut
+        if await api.isSignedIn {
+            await openStore()
+            state = .signedIn
+        } else {
+            state = .signedOut
+        }
     }
 
     func signIn(email: String, password: String) async throws {
@@ -64,6 +72,7 @@ final class Session {
     func signOut() async {
         await api.signOut()
         state = .signedOut
+        store.clear()
     }
 
     /// Supprime le compte et toutes ses données sur le serveur.
@@ -71,6 +80,7 @@ final class Session {
         try await api.send("DELETE", "me")
         await api.setTokens(nil)
         state = .signedOut
+        store.clear()
     }
 
     private func authenticate(
@@ -79,10 +89,16 @@ final class Session {
         do {
             let answer: Answer = try APIClient.decode(await api.send("POST", path, body: body, signed: false))
             await api.setTokens(Tokens(access: answer.access, refresh: answer.refresh))
+            await openStore()
             state = isNew || answer.created == true ? .welcome : .signedIn
         } catch APIError.signedOut where refusal != nil {
             throw APIError.rejected(refusal!)
         }
+    }
+
+    /// Session expirée puis même compte : les modifications en attente sont toujours là.
+    private func openStore() async {
+        store.open(for: await api.accountID ?? "")
     }
 
     private func clean(_ email: String) -> String {
@@ -93,9 +109,11 @@ final class Session {
         SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    static func live() -> Session {
+    static func live(container: ModelContainer) -> Session {
         guard let text = Bundle.main.object(forInfoDictionaryKey: "APIBaseURL") as? String,
               let url = URL(string: text) else { fatalError("APIBaseURL manque dans Info.plist") }
-        return Session(api: APIClient(baseURL: url))
+        // Sans cache réseau : les données du compte ne vivent que dans OfflineStore.
+        let network = URLSession(configuration: .ephemeral)
+        return Session(api: APIClient(baseURL: url, session: network), store: OfflineStore(container: container))
     }
 }

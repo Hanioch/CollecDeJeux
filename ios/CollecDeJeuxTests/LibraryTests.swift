@@ -19,25 +19,106 @@ extension APIClientTests {
         #expect(library.copies(of: Self.game).count == 1 && library.error == nil)
     }
 
-    @Test func failureRestoresThePreviousState() async {
-        let fails = MemoryStore(nil)
-        let library = Library(api: client { _ in fails.load() == nil ? (200, "[]") : (500, "") })
+    @Test func offlineChangesSurviveARestartAndAreSentInOrder() async {
+        let isOnline = MemoryStore(nil)
+        let api = client { _ in
+            guard isOnline.load() != nil else { throw URLError(.notConnectedToInternet) }
+            return (200, "[]")
+        }
+        let store = OfflineStore.inMemory()
+        let library = Library(api: api, store: store)
+        let item = CollectionItem(game: Self.game, platform: Self.switchPlatform, format: .physical, status: .todo)
+        await library.save(item)
         await library.toggleWish(Self.game, on: Self.ps5)
-        let owned = CollectionItem(game: Self.game, platform: Self.switchPlatform, format: .physical, status: .todo)
-        await library.save(owned)
-        fails.save(Tokens(access: "", refresh: ""))
+        var done = library.items[0]
+        done.status = .done
+        await library.save(done)
+        // Deux versions du même exemplaire : seule la dernière attend.
+        #expect(library.isOffline && library.pending.count == 2 && library.error == nil)
 
-        var changed = library.items[0]
-        changed.status = .done
-        await library.save(changed)
-        #expect(library.items[0].status == .todo)
-        await library.delete(owned)
-        #expect(library.items.count == 1)
-        await library.save(CollectionItem(game: Self.game, platform: Self.ps5, format: .physical, status: .todo))
-        #expect(library.items.count == 1 && library.wishes.count == 1)
+        let restarted = Library(api: api, store: store)
+        #expect(restarted.items.first?.status == .done && restarted.wishes.count == 1)
+        #expect(restarted.pending == library.pending)
+        StubProtocol.requests.withLock { $0 = [] }
+        isOnline.save(Tokens(access: "", refresh: ""))
+        await restarted.sync()
+        #expect(restarted.pending.isEmpty && !restarted.isOffline)
+        #expect(paths().map { $0.split(separator: "/").last! } == ["wishlist", "collection"])
+        #expect(Library(api: api, store: store).pending.isEmpty)
+    }
+
+    @Test func pendingChangesStayVisibleOverTheServerList() async {
+        let refuses = MemoryStore(Tokens(access: "", refresh: ""))
+        let library = Library(api: client { request in
+            request.httpMethod == "POST" && refuses.load() != nil ? (503, "{}") : (200, "[]")
+        })
         await library.toggleWish(Self.game, on: Self.ps5)
-        #expect(library.wishes.count == 1)
-        #expect(library.error == APIError.server.localizedDescription)
+        await library.load()
+        #expect(library.hasLoaded && library.wishes.count == 1 && library.pending.count == 1)
+    }
+
+    @Test func retryHappensByItself() async throws {
+        let calls = MemoryStore(nil)
+        let library = Library(api: client { _ in
+            defer { calls.save(Tokens(access: "", refresh: "")) }
+            return calls.load() == nil ? (500, "") : (200, "[]")
+        }, retryDelay: .milliseconds(20))
+        await library.toggleWish(Self.game, on: Self.ps5)
+        #expect(library.pending.count == 1)
+        for _ in 0..<100 where !library.pending.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(library.pending.isEmpty && library.wishes.count == 1)
+    }
+
+    @Test func refusedItemIsDroppedWithoutBlockingTheOthers() async throws {
+        let library = Library(api: client { request in
+            guard request.httpMethod == "POST" else { return (200, "[]") }
+            let body = request.httpBodyStream.map(Self.read) ?? ""
+            return body.contains(#""game_id":13"#) ? (400, #"{"detail":"Refusé."}"#) : (200, "[]")
+        })
+        let items = [12, 13, 14].map { id in
+            CollectionItem(
+                game: Game(id: id, name: "", coverImageId: "", firstReleaseDate: nil, platforms: []),
+                platform: Self.ps5, format: .physical, status: .todo
+            )
+        }
+        await library.save(items)
+        #expect(library.pending.isEmpty && library.error == "Refusé.")
+        // Lot, puis un par un.
+        #expect(paths().filter { $0.hasSuffix("collection") }.count >= 4)
+    }
+
+    private nonisolated static func read(_ stream: InputStream) -> String {
+        stream.open()
+        defer { stream.close() }
+        var data = Data(), buffer = [UInt8](repeating: 0, count: 4096)
+        while case let count = stream.read(&buffer, maxLength: buffer.count), count > 0 { data.append(contentsOf: buffer[..<count]) }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    @Test func anotherAccountStartsEmpty() async throws {
+        let store = OfflineStore.inMemory()
+        store.open(for: "1")
+        store.write(Data("x".utf8), key: "library")
+        store.open(for: "1")
+        #expect(store.data("library") != nil)
+        store.open(for: "2")
+        #expect(store.data("library") == nil)
+        let api = client { _ in (200, "") }
+        await api.setTokens(Tokens(access: "e30.\(Data(#"{"user_id":"42"}"#.utf8).base64EncodedString().replacingOccurrences(of: "=", with: "")).x", refresh: ""))
+        #expect(await api.accountID == "42")
+    }
+
+    @Test func lastAnswerIsUsedOffline() async throws {
+        let isOffline = MemoryStore(nil)
+        let api = client { _ in
+            if isOffline.load() != nil { throw URLError(.notConnectedToInternet) }
+            return (200, #"[{"id":9,"name":"Réflexion"}]"#)
+        }
+        let store = OfflineStore.inMemory()
+        let first: [CollecDeJeux.Tag] = try await store.get("genres", from: api)
+        isOffline.save(Tokens(access: "", refresh: ""))
+        #expect(try await store.get("genres", from: api) == first)
+        await #expect(throws: APIError.offline) { let _: [CollecDeJeux.Tag] = try await store.get("autre", from: api) }
     }
 
     @Test func everyChangeIsNewerThanTheLast() async {

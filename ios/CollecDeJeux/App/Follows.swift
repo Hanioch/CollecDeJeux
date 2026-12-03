@@ -4,7 +4,7 @@ import Observation
 /// Studios et consoles suivis : ils alimentent le planning.
 @Observable
 final class Follows {
-    private nonisolated struct Answer: Decodable, Sendable {
+    private nonisolated struct Answer: Codable, Sendable {
         let companies: [Company]
         let platforms: [Platform]
     }
@@ -19,10 +19,12 @@ final class Follows {
     /// Dernier échec, à montrer puis à effacer.
     var error: String?
     private let api: APIClient
+    private let store: OfflineStore
     private var sending: Set<String> = []
 
-    init(api: APIClient) {
+    init(api: APIClient, store: OfflineStore = .inMemory()) {
         self.api = api
+        self.store = store
     }
 
     var isEmpty: Bool { companies.isEmpty && platforms.isEmpty }
@@ -31,7 +33,7 @@ final class Follows {
         loadError = nil
         let before = revision
         do {
-            let answer: Answer = try await api.get("follows")
+            let answer: Answer = try await store.get("follows", from: api)
             guard sending.isEmpty, before == revision else { return }
             companies = answer.companies
             platforms = answer.platforms
@@ -67,6 +69,8 @@ final class Follows {
         do {
             try await api.send(wasFollowing ? "DELETE" : "PUT", path)
             revision += 1
+            let answer = Answer(companies: companies, platforms: platforms)
+            if let data = try? APIClient.encoder.encode(answer) { store.write(data, key: "follows") }
         } catch {
             set(wasFollowing)
             self.error = error.localizedDescription

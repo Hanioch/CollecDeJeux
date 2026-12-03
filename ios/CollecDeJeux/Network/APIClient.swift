@@ -18,6 +18,16 @@ actor APIClient {
 
     var isSignedIn: Bool { tokens != nil }
 
+    /// Identifiant du compte, lu dans le jeton.
+    var accountID: String? {
+        guard let parts = tokens?.access.split(separator: "."), parts.count == 3 else { return nil }
+        var text = parts[1].replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        text += String(repeating: "=", count: (4 - text.count % 4) % 4)
+        guard let data = Data(base64Encoded: text),
+              let claims = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return claims["user_id"].map { "\($0)" }
+    }
+
     func whenSignedOut(_ action: @escaping @Sendable () -> Void) {
         onSignedOut = action
     }

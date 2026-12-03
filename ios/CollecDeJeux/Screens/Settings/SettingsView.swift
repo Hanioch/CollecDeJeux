@@ -18,6 +18,7 @@ extension AppRoute {
 struct SettingsView: View {
     @Environment(Session.self) private var session
     @Environment(Profile.self) private var profile
+    @Environment(Library.self) private var library
     @State private var submission = Submission()
     @State private var confirmsSignOut = false
     @State private var confirmsDeletion = false
@@ -60,7 +61,10 @@ struct SettingsView: View {
             Button("Me déconnecter") { Task { await session.signOut() } }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Ta collection reste enregistrée sur ton compte.")
+            let waiting = library.pending.count
+            Text(waiting == 0
+                ? "Ta collection reste enregistrée sur ton compte."
+                : "Pas encore envoyé : \(counted(waiting, "modification", "modifications")). En te déconnectant maintenant, tu les perds.")
         }
         .alert("Supprimer ton compte ?", isPresented: $confirmsDeletion) {
             Button("Supprimer", role: .destructive) { submission.run { try await session.deleteAccount() } }

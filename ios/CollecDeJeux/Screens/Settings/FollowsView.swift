@@ -34,6 +34,7 @@ struct PlatformList: View {
     let text: String
     @Environment(Follows.self) private var follows
     @State private var platforms: [Platform] = []
+    @Environment(OfflineStore.self) private var store
     @State private var error: String?
 
     var body: some View {
@@ -52,7 +53,7 @@ struct PlatformList: View {
         if !follows.hasLoaded { await follows.load() }
         guard platforms.isEmpty else { return }
         do {
-            platforms = try await api.get("platforms")
+            platforms = try await store.get("platforms", from: api)
         } catch {
             if !(error is CancellationError) { self.error = error.localizedDescription }
         }

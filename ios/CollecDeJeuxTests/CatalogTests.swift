@@ -44,7 +44,7 @@ extension APIClientTests {
         #expect(model.hasLoaded && model.role == nil)
     }
 
-    @Test func largeBatchIsSplitAndFailurePartIsReturned() async {
+    @Test func largeBatchIsSplitAndTheRestWaits() async {
         let sent = MemoryStore(nil)
         let library = Library(api: client { _ in
             defer { sent.save(Tokens(access: "", refresh: "")) }
@@ -53,8 +53,8 @@ extension APIClientTests {
         let items = (1...250).map {
             CollectionItem(game: Self.game($0, [Self.pc]), platform: Self.pc, format: .physical, status: .todo)
         }
-        let failed = await library.save(items)
-        #expect(paths().count == 2 && failed.count == 50 && library.items.count == 200)
+        await library.save(items)
+        #expect(paths().count == 2 && library.pending.count == 50 && library.items.count == 250)
     }
 
     @Test func followIsUndoneOnFailure() async {

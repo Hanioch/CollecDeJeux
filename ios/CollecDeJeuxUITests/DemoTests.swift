@@ -392,6 +392,61 @@ final class DemoTests: XCTestCase {
         return element
     }
 
+    /// Même compte que testCollection. DEMO_SWITCH est un fichier lu par un script qui coupe ou relance le backend.
+    @MainActor func testOffline() throws {
+        guard let path = ProcessInfo.processInfo.environment["DEMO_SWITCH"] else { throw XCTSkip("Interrupteur absent") }
+        func backend(_ state: String) throws {
+            try state.write(toFile: path, atomically: true, encoding: .utf8)
+            sleep(4)
+        }
+        _ = try signIn()
+        app.buttons["Collection"].firstMatch.tap()
+        let elden = app.buttons["Elden Ring, PlayStation 5, En cours"]
+        XCTAssert(elden.waitForExistence(timeout: 20))
+        elden.tap()
+        XCTAssert(app.buttons["FromSoftware"].firstMatch.waitForExistence(timeout: 20))
+        sleep(2)
+
+        try backend("off")
+        app.swipeUp()
+        app.buttons.matching(identifier: "Fini").element(boundBy: 1).tap()
+        let bar = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Hors ligne'")).firstMatch
+        XCTAssert(bar.waitForExistence(timeout: 10))
+        XCTAssertEqual(bar.label, "Hors ligne. 1 modification à envoyer.")
+        app.swipeDown()
+        app.buttons["Envie"].firstMatch.tap()
+        XCTAssert(app.buttons["Xbox One"].waitForExistence(timeout: 5))
+        app.buttons["Xbox One"].tap()
+        app.buttons["Terminé"].tap()
+        sleep(1)
+        keep("h1 modifié hors ligne")
+
+        // Redémarrage sans serveur.
+        app.terminate()
+        app.launch()
+        app.buttons["Collection"].firstMatch.tap()
+        let done = app.buttons["Elden Ring, PlayStation 5, Fini"]
+        XCTAssert(done.waitForExistence(timeout: 10))
+        XCTAssert(bar.waitForExistence(timeout: 10))
+        XCTAssertEqual(bar.label, "Hors ligne. 2 modifications à envoyer.")
+        sleep(2)
+        keep("h2 collection hors ligne")
+        done.tap()
+        XCTAssert(app.buttons["FromSoftware"].firstMatch.waitForExistence(timeout: 10))
+        keep("h3 fiche hors ligne")
+        app.buttons["Retour"].tap()
+        app.buttons["Hollow Knight, Nintendo Switch, En cours"].tap()
+        XCTAssert(app.buttons["Réessayer"].waitForExistence(timeout: 10))
+        keep("h4 fiche jamais ouverte")
+
+        // Retour du serveur : la file part toute seule.
+        try backend("on")
+        XCTAssert(bar.waitForNonExistence(timeout: 45))
+        app.buttons["Réessayer"].tap()
+        XCTAssert(app.buttons["Team Cherry"].firstMatch.waitForExistence(timeout: 20))
+        keep("h5 retour")
+    }
+
     @MainActor private func openStudio(from field: XCUIElement) {
         type("elden ring", in: field)
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Elden Ring'")).firstMatch

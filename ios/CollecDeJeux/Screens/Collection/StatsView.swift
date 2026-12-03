@@ -8,6 +8,7 @@ private nonisolated struct GenreStats: Decodable, Sendable {
 struct StatsView: View {
     let api: APIClient
     @Environment(Library.self) private var library
+    @Environment(OfflineStore.self) private var store
     @State private var genres: [StatLine]?
     @State private var error: String?
 
@@ -40,7 +41,7 @@ struct StatsView: View {
     private func load() async {
         error = nil
         do {
-            let stats: GenreStats = try await api.get("stats")
+            let stats: GenreStats = try await store.get("stats", from: api)
             genres = stats.byGenre
         } catch {
             if !(error is CancellationError), genres == nil { self.error = error.localizedDescription }

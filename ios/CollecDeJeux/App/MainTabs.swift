@@ -1,3 +1,4 @@
+import Network
 import SwiftUI
 
 enum AppTab: String, CaseIterable, Identifiable {
@@ -31,14 +32,15 @@ struct MainTabs: View {
     @State private var library: Library
     @State private var follows: Follows
     @State private var profile: Profile
+    @Environment(\.scenePhase) private var scenePhase
     private let api: APIClient
 
     /// Créée à chaque connexion : la collection d'un compte ne reste pas pour le suivant.
-    init(api: APIClient) {
+    init(api: APIClient, store: OfflineStore) {
         self.api = api
-        _library = State(initialValue: Library(api: api))
-        _follows = State(initialValue: Follows(api: api))
-        _profile = State(initialValue: Profile(api: api))
+        _library = State(initialValue: Library(api: api, store: store))
+        _follows = State(initialValue: Follows(api: api, store: store))
+        _profile = State(initialValue: Profile(api: api, store: store))
     }
 
     var body: some View {
@@ -51,6 +53,7 @@ struct MainTabs: View {
                     }
                 }
             }
+            if library.isOffline { OfflineBar(pendingCount: library.pending.count) }
             TabBar(selection: $selection)
         }
         .background(Color.tabBar)
@@ -58,7 +61,13 @@ struct MainTabs: View {
         .environment(library)
         .environment(follows)
         .environment(profile)
-        .task { await library.load() }
+        // Au lancement, au retour dans l'app et au retour du réseau.
+        .task(id: scenePhase) { if scenePhase == .active { await library.load() } }
+        .task {
+            for await path in NWPathMonitor() where path.status == .satisfied && library.isOffline {
+                await library.load()
+            }
+        }
         .task { await follows.load() }
         .alert("Action impossible", isPresented: Binding { failure != nil } set: { if !$0 { library.error = nil; follows.error = nil } }) {
             Button("OK") {}
@@ -76,6 +85,26 @@ struct MainTabs: View {
         case .planning: PlanningView(api: api)
         case .news: NewsView(api: api)
         }
+    }
+}
+
+/// Dit que les données affichées sont celles de l'iPhone, et ce qui reste à envoyer.
+private struct OfflineBar: View {
+    let pendingCount: Int
+
+    var body: some View {
+        Label(
+            pendingCount == 0
+                ? "Hors ligne. Ta collection reste consultable."
+                : "Hors ligne. \(counted(pendingCount, "modification", "modifications")) à envoyer.",
+            systemImage: "wifi.slash"
+        )
+        .textStyle(.caption)
+        .padding(.horizontal, Spacing.gutter)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        .background(Color.surfaceRaised)
+        .accessibilityElement(children: .combine)
     }
 }
 

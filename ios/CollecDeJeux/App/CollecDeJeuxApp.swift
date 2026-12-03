@@ -3,7 +3,22 @@ import SwiftUI
 
 @main
 struct CollecDeJeuxApp: App {
-    @State private var session = Session.live()
+    private let container: ModelContainer
+    @State private var session: Session
+
+    init() {
+        // Jaquettes déjà vues, lisibles hors ligne. IGDB les déclare valables un an.
+        URLCache.shared = URLCache(memoryCapacity: 64 << 20, diskCapacity: 500 << 20)
+        container = Self.openContainer()
+        _session = State(initialValue: Session.live(container: container))
+    }
+
+    /// Base illisible : mieux vaut repartir sans cache que ne plus s'ouvrir.
+    private static func openContainer() -> ModelContainer {
+        let schema = Schema([TranslatedSummary.self, StoredDocument.self])
+        return (try? ModelContainer(for: schema))
+            ?? (try! ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true)))
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -13,7 +28,8 @@ struct CollecDeJeuxApp: App {
                 .environment(session)
                 .tint(.collection)
                 .preferredColorScheme(.dark)
-                .modelContainer(for: TranslatedSummary.self)
+                .modelContainer(container)
+                .environment(session.store)
                 .task { await session.start() }
         }
     }
@@ -34,8 +50,8 @@ struct CollecDeJeuxApp: App {
         switch session.state {
         case .loading: Color.background.ignoresSafeArea()
         case .signedOut: SignInView()
-        case .welcome: WelcomeView(api: session.api)
-        case .signedIn: MainTabs(api: session.api)
+        case .welcome: WelcomeView(api: session.api, store: session.store)
+        case .signedIn: MainTabs(api: session.api, store: session.store)
         }
     }
 }

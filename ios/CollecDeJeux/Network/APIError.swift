@@ -22,6 +22,22 @@ nonisolated enum APIError: LocalizedError, Equatable {
         }
     }
 
+    /// Réessayer plus tard peut réussir.
+    var isTemporary: Bool {
+        switch self {
+        case .offline, .catalogUnavailable, .tooManyRequests, .server: true
+        case .signedOut, .notFound, .rejected: false
+        }
+    }
+
+    /// Le serveur refuse cette demande pour de bon.
+    var isFinal: Bool {
+        switch self {
+        case .notFound, .rejected: true
+        default: false
+        }
+    }
+
     init(status: Int, body: Data) {
         switch status {
         case 401: self = .signedOut
