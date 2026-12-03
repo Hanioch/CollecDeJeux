@@ -11,7 +11,7 @@ struct CollectionView: View {
     @State private var platformID: Int?
     @AppStorage("collectionSort") private var sort = Shelf.Sort.added
     @State private var showsFilters = false
-    @State private var opened: Shelf.Entry?
+    @State private var opened: GameBox?
 
     private var shelf: Shelf {
         var shelf = Shelf(items: library.items, wishes: library.wishes)
@@ -43,13 +43,7 @@ struct CollectionView: View {
         .task { if !library.hasLoaded { await library.load() } }
         .gameDestinations(api: api)
         .navigationDestination(for: Route.self) { _ in StatsView(api: api) }
-        .sensoryFeedback(.impact, trigger: opened) { $1 != nil }
-        .fullScreenCover(item: $opened) { entry in
-            BoxView(entry: entry, copy: library.items.first { $0.id == entry.id }, api: api)
-                .presentationBackground(.clear)
-        }
-        // La boîte gère sa propre apparition.
-        .transaction(value: opened) { $0.disablesAnimations = true }
+        .showsBox($opened, api: api)
         .sheet(isPresented: $showsFilters) {
             ShelfOptions(platforms: shelf.platforms, platformID: $platformID, sort: $sort)
         }
@@ -142,13 +136,13 @@ struct CollectionView: View {
                     NavigationLink(value: entry.game) {
                         BoxCover(game: entry.game, platform: entry.platform)
                     }
-                    .buttonStyle(HoldStyle { opened = entry })
+                    .buttonStyle(HoldStyle { open(entry) })
                     .accessibilityElement(children: .ignore)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityLabel([entry.game.name, entry.platform.name, entry.status?.label]
                         .compactMap(\.self).joined(separator: ", "))
                     .overlay(alignment: .topTrailing) {
-                        BoxButton(title: entry.game.name) { opened = entry }
+                        BoxButton(title: entry.game.name) { open(entry) }
                             .padding(.top, BoxCover.bandHeight)
                     }
                 } label: { entry in
@@ -163,6 +157,11 @@ struct CollectionView: View {
                 }
             }
         }
+    }
+
+    private func open(_ entry: Shelf.Entry) {
+        let copy = library.items.first { $0.id == entry.id }
+        opened = GameBox(game: entry.game, platform: entry.platform, copy: copy, isWished: copy == nil)
     }
 
     @ViewBuilder private func empty(_ shelf: Shelf) -> some View {

@@ -4,15 +4,15 @@ import SwiftUI
 struct BoxFaces {
     static let scale = 4.0
 
-    let game: Game
-    let platform: Platform
-    /// Nil pour une envie.
-    let copy: CollectionItem?
+    var box: GameBox
     var cover: UIImage?
     var detail: GameDetail?
     var synopsis: String?
 
     var style: CaseStyle { .of(platform) }
+    private var game: Game { box.game }
+    private var platform: Platform { box.platform }
+    private var copy: CollectionItem? { box.copy }
 
     private var width: CGFloat { style.width * Self.scale }
     private var height: CGFloat { style.height * Self.scale }
@@ -91,8 +91,10 @@ struct BoxFaces {
                 fact("Ajouté le", copy.addedAt.formatted(
                     .dateTime.day().month(.wide).year().locale(Locale(identifier: "fr_FR"))
                 ))
-            } else {
+            } else if box.isWished {
                 text("Dans tes envies", size: 26, color: .wish)
+            } else {
+                text("Pas dans ta collection", size: 26, color: .textSecondary)
             }
             Spacer(minLength: 0)
         }
@@ -128,7 +130,7 @@ struct BoxFaces {
         .frame(width: width, height: height)
     }
 
-    /// Rien dans la boîte d'une envie ou d'un jeu digital.
+    /// Rien dans la boîte d'un jeu digital ou qu'on n'a pas.
     var hasMedia: Bool { copy?.format == .physical }
 
     var media: some View {

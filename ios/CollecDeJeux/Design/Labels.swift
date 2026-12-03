@@ -13,22 +13,29 @@ struct Pill: View {
     }
 }
 
-/// Rond posé sur une jaquette : ouvre la boîte en 3D.
-struct BoxButton: View {
-    let title: String
-    let action: () -> Void
+/// Rond posé sur une jaquette qui s'ouvre en 3D.
+struct BoxBadge: View {
     @ScaledMetric(relativeTo: .footnote) private var scaled = 26
     /// Plafonnée : au-delà, il cacherait la jaquette.
     private var size: CGFloat { min(scaled, 36) }
 
     var body: some View {
+        Image(systemName: "play")
+            .font(.system(size: size * 0.46, weight: .bold))
+            .foregroundStyle(Color.collection)
+            .frame(width: size, height: size)
+            .background(Color.background, in: .circle)
+            .padding(6)
+    }
+}
+
+struct BoxButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
         Button(action: action) {
-            Image(systemName: "play")
-                .font(.system(size: size * 0.46, weight: .bold))
-                .foregroundStyle(Color.collection)
-                .frame(width: size, height: size)
-                .background(Color.background, in: .circle)
-                .padding(6)
+            BoxBadge()
                 // Zone à toucher plus grande que le rond.
                 .frame(minWidth: Spacing.touchTarget, minHeight: Spacing.touchTarget, alignment: .topTrailing)
                 .contentShape(.rect)

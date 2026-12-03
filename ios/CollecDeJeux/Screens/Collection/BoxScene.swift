@@ -53,7 +53,8 @@ struct BoxScene: View, Animatable {
 
 @MainActor final class BoxModel {
     let root = Entity()
-    private let style: CaseStyle
+    /// Changer de console refait la boîte dans la même scène.
+    var style: CaseStyle { didSet { if style != oldValue { build() } } }
     private let book = Entity()
     private let hinge = Entity()
     private let front = ModelEntity()
@@ -100,6 +101,8 @@ struct BoxScene: View, Animatable {
     }
 
     private func build() {
+        hinge.children.removeAll()
+        book.children.removeAll()
         root.addChild(book)
         hinge.position.x = -width / 2
         book.addChild(hinge)

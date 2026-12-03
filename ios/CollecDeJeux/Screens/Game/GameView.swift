@@ -22,6 +22,7 @@ struct GameView: View {
     @State private var detail: GameDetail?
     @State private var error: String?
     @State private var sheet: Sheet?
+    @State private var box: GameBox?
 
     private var game: Game { detail?.game ?? initial }
 
@@ -47,6 +48,7 @@ struct GameView: View {
         }
         .task { if detail == nil { await load() } }
         .task { if !library.hasLoaded { await library.load() } }
+        .showsBox($box, api: api)
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .add: CopyForm(game: game, editions: detail?.editions ?? [])
@@ -58,9 +60,7 @@ struct GameView: View {
 
     private var header: some View {
         VStack(spacing: 14) {
-            Cover(imageID: game.coverImageId, title: game.name)
-                .frame(width: 190)
-                .accessibilityHidden(true)
+            cover
             Text(game.name)
                 .textStyle(.title)
                 .multilineTextAlignment(.center)
@@ -79,6 +79,30 @@ struct GameView: View {
                 }
             }
         }
+    }
+
+    /// Toucher la jaquette montre la boîte. Plusieurs consoles : un menu demande laquelle.
+    @ViewBuilder private var cover: some View {
+        let boxes = GameBox.choices(for: game, copies: library.copies(of: game), wishes: library.wishes(for: game))
+        let image = Cover(imageID: game.coverImageId, title: game.name)
+            .frame(width: 190)
+            .accessibilityHidden(true)
+        let label = image.overlay(alignment: .topTrailing) { BoxBadge() }.contentShape(.rect)
+        Group {
+            if boxes.count > 1 {
+                Menu {
+                    ForEach(boxes) { choice in
+                        Button(choice.label) { box = choice }
+                    }
+                } label: { label }
+            } else if let only = boxes.first {
+                Button { box = only } label: { label }
+            } else {
+                image
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Boîte 3D, \(game.name)")
     }
 
     @ViewBuilder private func credit(_ role: String, _ companies: [Company]) -> some View {

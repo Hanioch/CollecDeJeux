@@ -5,6 +5,7 @@ struct CopyForm: View {
     let game: Game
     let editions: [String]
     let existing: CollectionItem?
+    let onSave: (CollectionItem) -> Void
 
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
@@ -15,11 +16,19 @@ struct CopyForm: View {
     @State private var status: GameStatus
     @State private var confirmsDeletion = false
 
-    init(game: Game, editions: [String], existing: CollectionItem? = nil) {
+    /// `preferred` : console déjà choisie à l'ouverture.
+    init(
+        game: Game, editions: [String], existing: CollectionItem? = nil, preferred: Platform? = nil,
+        onSave: @escaping (CollectionItem) -> Void = { _ in }
+    ) {
         self.game = game
         self.editions = editions.filter { $0 != CollectionItem.standardEdition }
         self.existing = existing
-        _platform = State(initialValue: existing?.platform ?? (game.platforms.count == 1 ? game.platforms[0] : nil))
+        self.onSave = onSave
+        let chosen = game.platforms.first { $0.id == preferred?.id }
+        _platform = State(
+            initialValue: existing?.platform ?? chosen ?? (game.platforms.count == 1 ? game.platforms[0] : nil)
+        )
         _format = State(initialValue: existing?.format ?? .physical)
         _status = State(initialValue: existing?.status ?? .todo)
         let edition = existing?.edition ?? CollectionItem.standardEdition
@@ -119,6 +128,7 @@ struct CopyForm: View {
         item.edition = editionName
         item.status = status
         Task { await library.save(item) }
+        onSave(item)
         dismiss()
     }
 

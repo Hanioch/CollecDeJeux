@@ -2,7 +2,6 @@ import SwiftUI
 
 /// La boîte du jeu devant soi : un doigt la tourne, un toucher l'ouvre.
 struct BoxView: View {
-    let entry: Shelf.Entry
     let api: APIClient
 
     @Environment(\.dismiss) private var dismiss
@@ -14,14 +13,15 @@ struct BoxView: View {
     @State private var pose = BoxPose(yaw: -80, size: 0.4)
     @State private var isShown = false
     @State private var drag = CGSize.zero
+    @State private var isAdding = false
 
+    private var box: GameBox { faces.box }
     private var isOpen: Bool { pose.opening > 0 }
 
-    init(entry: Shelf.Entry, copy: CollectionItem?, api: APIClient) {
-        self.entry = entry
+    init(box: GameBox, api: APIClient) {
         self.api = api
-        _model = State(initialValue: BoxModel(style: .of(entry.platform)))
-        _faces = State(initialValue: BoxFaces(game: entry.game, platform: entry.platform, copy: copy))
+        _model = State(initialValue: BoxModel(style: .of(box.platform)))
+        _faces = State(initialValue: BoxFaces(box: box))
     }
 
     var body: some View {
@@ -43,10 +43,14 @@ struct BoxView: View {
                 .onTapGesture(perform: toggle)
                 .gesture(rotation)
                 .accessibilityElement()
-                .accessibilityLabel("Boîte de \(entry.game.name), \(entry.platform.name)")
+                .accessibilityLabel("Boîte de \(box.game.name), \(box.platform.name)")
                 .accessibilityValue(isOpen ? "Ouverte" : "Fermée")
-            Button(isOpen ? "Fermer la boîte" : "Ouvrir la boîte", action: toggle)
-                .buttonStyle(FilledButtonStyle())
+            if box.copy == nil {
+                Button("Ajouter à ma collection") { isAdding = true }.buttonStyle(FilledButtonStyle())
+                Button(toggleLabel, action: toggle).buttonStyle(LinkButtonStyle())
+            } else {
+                Button(toggleLabel, action: toggle).buttonStyle(FilledButtonStyle())
+            }
         }
         .padding(.horizontal, Spacing.gutter)
         .padding(.bottom, 12)
@@ -59,18 +63,35 @@ struct BoxView: View {
                 pose = BoxPose()
             }
         }
+        .sheet(isPresented: $isAdding) {
+            CopyForm(
+                game: faces.detail?.game ?? box.game, editions: faces.detail?.editions ?? [],
+                preferred: box.platform, onSave: added
+            )
+        }
         .task { await loadCover() }
         .task {
-            let path = "games/\(entry.game.id)"
+            let path = "games/\(box.game.id)"
             faces.detail = store.answer(path)
             if faces.detail == nil { faces.detail = try? await store.get(path, from: api) }
             model.print(faces)
         }
-        .translating($synopsis, gameID: entry.game.id, source: faces.detail?.summaryEn ?? "")
+        .translating($synopsis, gameID: box.game.id, source: faces.detail?.summaryEn ?? "")
         .onChange(of: synopsis.text) { _, text in
             faces.synopsis = text
             model.print(faces)
         }
+    }
+
+    private var toggleLabel: String { isOpen ? "Fermer la boîte" : "Ouvrir la boîte" }
+
+    /// La boîte s'ouvre sur le disque ou la cartouche qui vient d'arriver.
+    private func added(_ copy: CollectionItem) {
+        // Une autre console a pu être choisie : la boîte change avec elle.
+        model.style = .of(copy.platform)
+        faces.box = GameBox(game: box.game, platform: copy.platform, copy: copy)
+        model.print(faces)
+        if !isOpen { toggle() }
     }
 
     private var rotation: some Gesture {
@@ -114,11 +135,20 @@ struct BoxView: View {
     /// L'image de la grille, déjà en mémoire, puis une plus nette.
     private func loadCover() async {
         for size in ["cover_big_2x", "1080p"] {
-            guard let url = Cover.url(entry.game.coverImageId, size: size),
+            guard let url = Cover.url(box.game.coverImageId, size: size),
                   let (data, _) = try? await URLSession.shared.data(from: url),
                   let image = UIImage(data: data) else { continue }
             faces.cover = image
             model.print(faces)
         }
+    }
+}
+
+extension View {
+    /// Montre la boîte par-dessus l'écran. Elle gère sa propre apparition.
+    func showsBox(_ box: Binding<GameBox?>, api: APIClient) -> some View {
+        sensoryFeedback(.impact, trigger: box.wrappedValue) { $1 != nil }
+            .fullScreenCover(item: box) { BoxView(box: $0, api: api).presentationBackground(.clear) }
+            .transaction(value: box.wrappedValue) { $0.disablesAnimations = true }
     }
 }
