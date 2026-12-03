@@ -91,4 +91,22 @@ extension APIClientTests {
         try await session.signIn(email: " a@b.c ", password: "x")
         #expect(session.state == .signedIn && store.load() == Tokens(access: "a", refresh: "b"))
     }
+
+    @Test func companySearchRecoversFromAnError() async {
+        let fails = MemoryStore(nil)
+        let api = client { _ in
+            fails.load() == nil ? (503, "{}") : (200, #"{"results":[{"id":7,"name":"Studio","logo_image_id":""}]}"#)
+        }
+        let model = SearchModel(api: api, delay: .zero)
+        model.mode = .companies
+        model.text = "studio"
+        await model.search()
+        #expect(model.error == APIError.catalogUnavailable.localizedDescription && !model.hasSearchedCompanies && !model.isLoading)
+        fails.save(Tokens(access: "", refresh: ""))
+        await model.search()
+        #expect(model.error == nil && model.companies.map(\.id) == [7] && model.hasSearchedCompanies)
+        model.text = ""
+        await model.search()
+        #expect(model.companies.isEmpty && !model.hasSearchedCompanies && paths().count == 2)
+    }
 }

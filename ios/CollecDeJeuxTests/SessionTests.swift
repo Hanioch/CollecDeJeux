@@ -60,4 +60,22 @@ extension APIClientTests {
         try await session.deleteAccount()
         #expect(session.state == .signedOut && store.load() == nil)
     }
+
+    @Test func formIsSentOnceAndShowsItsError() async {
+        let submission = Submission()
+        var count = 0
+        let action = {
+            count += 1
+            await Task.yield()
+            throw APIError.tooManyRequests
+        }
+        submission.run(action)
+        submission.run(action)
+        #expect(submission.isSending)
+        while submission.isSending { await Task.yield() }
+        #expect(count == 1 && submission.error == APIError.tooManyRequests.localizedDescription)
+        submission.run {}
+        while submission.isSending { await Task.yield() }
+        #expect(submission.error == nil)
+    }
 }

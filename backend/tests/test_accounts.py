@@ -161,3 +161,11 @@ def test_apple_never_takes_over_an_email_account(api, apple_token, user):
     assert response.status_code == 409
     user.refresh_from_db()
     assert user.apple_sub is None
+
+
+def test_mail_failure_is_not_shown(api, user, monkeypatch):
+    def fail(*args):
+        raise ConnectionRefusedError
+
+    monkeypatch.setattr("accounts.services.send_mail", fail)
+    assert post(api, "auth/password-reset", email=user.email).status_code == 204

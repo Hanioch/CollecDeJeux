@@ -194,4 +194,18 @@ extension APIClientTests {
         await library.load()
         #expect(library.loadError != nil && library.error == nil && !library.hasLoaded)
     }
+
+    @Test func deletedCopyIsRemovedOnTheServer() async throws {
+        let library = Library(api: client { _ in (200, "[]") })
+        let copy = CollectionItem(game: Self.game, platform: Self.ps5, format: .digital, status: .todo)
+        await library.save(copy)
+        await library.delete(copy)
+        await library.delete(copy)
+        #expect(library.items.isEmpty && library.pending.isEmpty)
+        let requests = StubProtocol.requests.withLock { $0 }
+        #expect(requests.map(\.httpMethod) == ["POST", "DELETE"])
+        let url = try #require(requests.last?.url)
+        #expect(url.path().hasSuffix("collection/\(copy.id.uuidString.lowercased())"))
+        #expect(url.query()?.hasPrefix("modified_at=") == true)
+    }
 }

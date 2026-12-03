@@ -150,3 +150,28 @@ def test_genres_are_french_only(client):
     Genre.objects.create(pk=12, name="RPG")
     Genre.objects.create(pk=999, name="Unknown")
     assert client.get(URL + "genres").data == [{"id": 12, "name": "Jeu de rôle"}]
+
+
+def test_company_search(client, fake):
+    fake.answers["companies"] = [{"id": 7, "name": "Studio", "logo": {"id": 1, "image_id": "cl1"}}]
+    results = client.get(URL + "search/companies", {"q": 'stu"dio'}).data["results"]
+    assert results == [{"id": 7, "name": "Studio", "logo_image_id": "cl1"}]
+    assert fake.calls[0][1].count('"') == 2
+    assert client.get(URL + "search/companies?q=").data["results"] == []
+    assert len(fake.calls) == 1
+
+
+def test_genre_games(client, fake):
+    Genre.objects.create(pk=12, name="RPG")
+    fake.answers["games"] = [row(1), row(2, themes=[42])]
+    assert [g["id"] for g in client.get(URL + "genres/12/games").data["results"]] == [1]
+    assert "genres = (12)" in fake.calls[0][1]
+    assert client.get(URL + "genres/99/games").status_code == 404
+
+
+def test_unknown_company_is_fetched_before_being_followed(client, fake):
+    fake.answers["companies"] = [{"id": 7, "name": "Studio"}]
+    assert client.put(URL + "follows/companies/7").status_code < 300
+    assert client.get(URL + "follows").data["companies"][0]["name"] == "Studio"
+    fake.answers["companies"] = []
+    assert client.put(URL + "follows/companies/8").status_code == 404

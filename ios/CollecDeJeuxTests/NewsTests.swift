@@ -24,4 +24,28 @@ extension APIClientTests {
         try await profile.saveGenres([31, 12])
         #expect(profile.genreIDs == [12, 31])
     }
+
+    @Test func refusedGenresKeepTheOldOnes() async {
+        let profile = Profile(api: client { request in
+            request.httpMethod == "PATCH"
+                ? (400, #"{"favorite_genre_ids":["Genre inconnu."]}"#)
+                : (200, #"{"email":"a@b.c","favorite_genre_ids":[12]}"#)
+        })
+        await profile.load()
+        await #expect(throws: APIError.rejected("Genre inconnu.")) { try await profile.saveGenres([99]) }
+        #expect(profile.genreIDs == [12])
+    }
+
+    @Test func profileAndFollowsExplainAFailedFirstLoad() async {
+        let api = client { _ in throw URLError(.notConnectedToInternet) }
+        let profile = Profile(api: api)
+        let follows = Follows(api: api)
+        await profile.load()
+        await follows.load()
+        #expect(!profile.hasLoaded && profile.loadError == APIError.offline.localizedDescription)
+        #expect(!follows.hasLoaded && follows.loadError == APIError.offline.localizedDescription)
+        // Sans la liste du serveur, on ne sait pas s'il faut suivre ou ne plus suivre.
+        await follows.toggle(Self.switchPlatform)
+        #expect(follows.isEmpty && paths().count == 2)
+    }
 }

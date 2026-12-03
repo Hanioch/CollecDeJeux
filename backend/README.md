@@ -2,14 +2,7 @@
 
 Django 5.2, PostgreSQL 14 ou plus récent, Python 3.10 ou plus récent.
 
-## Installation
-
-1. `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`
-2. `cp .env.example .env`, puis remplir `DJANGO_SECRET_KEY`, `DB_PASSWORD` et les identifiants Twitch.
-3. `createuser --createdb --pwprompt collec`, avec le mot de passe de `DB_PASSWORD`, puis `createdb -O collec collec`
-   (`--createdb` ne sert qu'aux tests : à retirer en production)
-4. `.venv/bin/python manage.py migrate`, puis `.venv/bin/python manage.py createcachetable`
-5. `.venv/bin/python manage.py sync_references` (genres, thèmes, plateformes)
+Installation : voir le [README principal](../README.md).
 
 ## Commandes
 

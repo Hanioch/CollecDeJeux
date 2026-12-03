@@ -1,10 +1,12 @@
 from datetime import date, timedelta
+from io import StringIO
 
 import pytest
+from django.core.management import CommandError, call_command
 from django.utils import timezone
 
 from catalog import igdb, services
-from catalog.models import Game, ReleaseDate
+from catalog.models import Game, Genre, Platform, ReleaseDate
 
 pytestmark = pytest.mark.django_db
 
@@ -100,3 +102,27 @@ def test_unknown_game(api):
     api.answer = {"game": [], "times": [], "editions": []}
     with pytest.raises(services.GameNotFound):
         services.get_game(10)
+
+
+def test_references_command(api):
+    api.answer = {
+        "genres": [{"id": 12, "name": "Role-playing (RPG)"}, {"id": 9999, "name": "Unknown"}],
+        "themes": [],
+        "platforms": [SWITCH],
+    }
+    out, err = StringIO(), StringIO()
+    call_command("sync_references", stdout=out, stderr=err)
+    assert Genre.objects.count() == 2 and Platform.objects.get().abbreviation == "Switch"
+    assert "Unknown" in err.getvalue() and "RPG" not in err.getvalue()
+    api.answer = igdb.IgdbError("panne")
+    with pytest.raises(CommandError, match="panne"):
+        call_command("sync_references")
+
+
+def test_show_game_command(api):
+    out = StringIO()
+    call_command("show_game", "10", stdout=out)
+    assert "Titre : Jeu test" in out.getvalue() and "Durée : 10 h" in out.getvalue()
+    api.answer = {"game": [], "times": [], "editions": []}
+    with pytest.raises(CommandError, match="11111"):
+        call_command("show_game", "11111")

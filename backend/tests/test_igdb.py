@@ -133,3 +133,27 @@ def test_concurrency_limit(monkeypatch):
     monkeypatch.setattr(igdb, "INTERVAL_MS", 10)
     _, peak = run_parallel(monkeypatch, count=8, duration=0.3)
     assert peak == 2
+
+
+def test_network_failure_gives_up_and_frees_the_slot(monkeypatch, no_wait):
+    calls = []
+
+    def post(url, **kwargs):
+        calls.append(url)
+        raise igdb.requests.ConnectionError
+
+    monkeypatch.setattr(igdb.requests, "post", post)
+    with pytest.raises(igdb.IgdbError, match="ConnectionError"):
+        igdb.query("games", "")
+    assert len(calls) == igdb.MAX_ATTEMPTS
+    assert not IgdbSlot.objects.filter(leased_until_ms__gt=0).exists()
+
+
+def test_twitch_refusal_hides_the_secret(monkeypatch):
+    IgdbState.objects.update(access_token="")
+    calls = replies(monkeypatch, Response(data={"message": "invalid client secret"}))
+    with pytest.raises(igdb.IgdbError) as failure:
+        igdb.query("games", "")
+    url, request = calls[0]
+    assert request["data"]["client_secret"] == "secret"
+    assert "secret" not in url and "secret" not in str(failure.value)
