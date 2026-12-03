@@ -1,0 +1,22 @@
+{% extends "pages/base.html" %}
+{% block content %}
+<h1>Supprimer son compte</h1>
+<p class="lead">Tu peux supprimer ton compte à tout moment, directement dans l'app.</p>
+
+<div class="card">
+<ol>
+  <li>Ouvre Collessio et touche la roue dentée, en haut à droite.</li>
+  <li>Touche <span class="danger">Supprimer mon compte</span>.</li>
+  <li>Confirme avec <strong>Supprimer</strong>.</li>
+</ol>
+</div>
+
+<h2>Ce qui est effacé</h2>
+<p>Ton compte, ta collection, tes envies, tes suivis et tes genres favoris, aussitôt et définitivement, sur le serveur comme sur ton iPhone. Les sauvegardes du serveur qui en contiendraient encore sont effacées au bout de 30 jours.</p>
+
+<h2>Sans accès à l'app</h2>
+<p>Écris à {% include "pages/contact.html" %} depuis l'adresse e-mail de ton compte. La suppression est faite sous un mois.</p>
+
+<h2>Si tu utilisais « Se connecter avec Apple »</h2>
+<p>Tu peux aussi retirer l'accès de Collessio dans les réglages de ton iPhone, à la rubrique « Se connecter avec Apple » de ton identifiant Apple.</p>
+{% endblock %}

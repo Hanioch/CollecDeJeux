@@ -1,0 +1,20 @@
+{% extends "pages/base.html" %}
+{% block content %}
+<h1>Assistance</h1>
+<p class="lead">Une question, un bug, une idée ? Écris à {% include "pages/contact.html" %}. Précise ton modèle d'iPhone et ce que tu faisais quand le problème est arrivé.</p>
+
+<h2>J'ai oublié mon mot de passe</h2>
+<p>Sur l'écran de connexion, touche « Mot de passe oublié ». Tu reçois un code par e-mail pour en choisir un nouveau.</p>
+
+<h2>Je n'ai pas de réseau</h2>
+<p>Ta collection reste visible et modifiable. Tes changements partent tout seuls dès que le réseau revient.</p>
+
+<h2>Le synopsis n'apparaît pas</h2>
+<p>Il est traduit par ton iPhone. La première fois, l'app te propose de télécharger la langue. Sans traduction, le synopsis reste masqué.</p>
+
+<h2>Une information sur un jeu est fausse</h2>
+<p>Les fiches viennent d'<a href="https://www.igdb.com">IGDB.com</a>, une base tenue par sa communauté. Une correction faite là-bas arrive dans Collessio en quelques jours.</p>
+
+<h2>Supprimer mon compte</h2>
+<p>Tout est expliqué sur la page <a href="{% url 'deletion' %}">Supprimer son compte</a>.</p>
+{% endblock %}

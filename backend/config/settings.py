@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "accounts",
     "catalog",
     "library",
+    "pages",
 ]
 
 MIDDLEWARE = [
@@ -134,3 +135,7 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_TIMEOUT = 10
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@localhost")
+
+# Pages du site : adresse de contact et responsable des données, affichés publiquement.
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "")
+PUBLISHER_NAME = os.environ.get("PUBLISHER_NAME", "")

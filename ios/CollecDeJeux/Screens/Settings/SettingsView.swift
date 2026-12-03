@@ -90,6 +90,10 @@ struct SettingsView: View {
 }
 
 private struct AboutView: View {
+    /// Le site est servi par le même serveur que l'API.
+    private static let site = (Bundle.main.object(forInfoDictionaryKey: "APIBaseURL") as? String)
+        .flatMap { URL(string: "../../", relativeTo: URL(string: $0)) }?.absoluteURL
+
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
@@ -102,6 +106,12 @@ private struct AboutView: View {
                     Text("Application gratuite, sans publicité et sans usage commercial.").textStyle(.body)
                     Link("Données : IGDB.com", destination: URL(string: "https://www.igdb.com")!)
                         .buttonStyle(LinkButtonStyle())
+                    if let site = Self.site {
+                        Link("Confidentialité", destination: site.appending(path: "confidentialite"))
+                            .buttonStyle(LinkButtonStyle())
+                        Link("Assistance", destination: site.appending(path: "assistance"))
+                            .buttonStyle(LinkButtonStyle())
+                    }
                     Text("Les synopsis sont traduits sur ton iPhone.").textStyle(.body)
                     NavigationLink("Licence de la police Manrope", value: AppRoute.fontLicense)
                         .buttonStyle(LinkButtonStyle())

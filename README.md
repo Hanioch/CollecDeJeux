@@ -141,6 +141,7 @@ Pas encore faite. Il restera à :
 - mettre l'adresse réelle (HTTPS) dans `API_BASE_URL`, ligne **Release** ;
 - garder `DJANGO_DEBUG=0`, régler `DJANGO_ALLOWED_HOSTS` et `NUM_PROXIES`, lancer `collectstatic` ;
 - configurer l'envoi des e-mails (`EMAIL_*`, `DEFAULT_FROM_EMAIL`, SPF et DKIM du domaine) ;
+- renseigner `CONTACT_EMAIL` et `PUBLISHER_NAME`, affichés sur les pages Confidentialité et Assistance (`/confidentialite`, `/assistance`, `/suppression-du-compte`) ;
 - planifier `daily_tasks`.
 
 ## Si ça coince

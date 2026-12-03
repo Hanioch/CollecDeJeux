@@ -1,0 +1,46 @@
+{% extends "pages/base.html" %}
+{% block content %}
+<h1>Politique de confidentialité</h1>
+<p class="updated">Dernière mise à jour : {{ updated }}</p>
+<p class="lead">Collessio n'enregistre que ce qu'il faut pour faire fonctionner ton compte et ta collection. Pas de publicité, pas de mesure d'audience, pas de pistage, et rien n'est vendu.</p>
+
+<h2>Qui est responsable</h2>
+<p>{% if publisher %}{{ publisher }}{% else %}<strong class="danger">nom du responsable à compléter</strong>{% endif %} édite Collessio et répond de tes données. Pour toute question : {% include "pages/contact.html" %}.</p>
+
+<h2>Ce que Collessio enregistre</h2>
+<ul>
+  <li><strong>Ton compte :</strong> ton adresse e-mail et ton mot de passe, gardé sous une forme qui ne permet pas de le relire.</li>
+  <li><strong>Si tu te connectes avec Apple :</strong> l'identifiant qu'Apple crée pour Collessio et l'adresse e-mail qu'Apple transmet, qui peut être une adresse relais.</li>
+  <li><strong>Ta collection :</strong> les jeux, la console, le format, l'édition, le statut et les dates d'ajout et de modification de chaque exemplaire.</li>
+  <li><strong>Tes préférences :</strong> tes envies, les studios et consoles que tu suis, et tes genres favoris.</li>
+  <li><strong>Mot de passe oublié :</strong> le code envoyé par e-mail, gardé sous forme illisible jusqu'à ce qu'il serve ou expire.</li>
+</ul>
+<p>Ces données servent uniquement à faire fonctionner l'app : te connecter, retrouver ta collection sur tous tes appareils et t'envoyer le code de mot de passe oublié. Elles ne sont jamais partagées à des fins commerciales.</p>
+
+<h2>Sur ton iPhone</h2>
+<ul>
+  <li>Une copie de ta collection reste sur l'iPhone, pour que l'app marche hors ligne.</li>
+  <li>Tes jetons de connexion sont rangés dans le trousseau de l'iPhone.</li>
+  <li>Les synopsis sont traduits en français par l'iPhone lui-même : le texte n'est envoyé à aucun service de traduction.</li>
+</ul>
+
+<h2>Les services utilisés</h2>
+<ul>
+  <li><strong>IGDB</strong> (Twitch, groupe Amazon) fournit les fiches des jeux. Le serveur de Collessio l'interroge sans rien transmettre qui te concerne. Les images des jaquettes, elles, sont téléchargées par ton iPhone directement chez IGDB, qui voit donc l'adresse IP de ton iPhone, comme n'importe quel site que tu visites.</li>
+  <li><strong>Apple</strong>, si tu choisis « Se connecter avec Apple ».</li>
+  <li><strong>PlanetHoster</strong> héberge le serveur et la base de données de Collessio, et envoie ses e-mails.</li>
+</ul>
+
+<h2>Données techniques</h2>
+<p>Pour bloquer les tentatives de connexion répétées, le serveur garde l'adresse IP pendant quelques minutes au plus. L'hébergeur peut aussi tenir des journaux techniques, comme pour tout site.</p>
+
+<h2>Combien de temps</h2>
+<p>Tes données restent tant que ton compte existe. Quand tu supprimes ton compte, tout ce qui précède est effacé aussitôt du serveur et de l'iPhone. Les sauvegardes du serveur qui en contiendraient encore sont effacées au bout de 30 jours. Voir <a href="{% url 'deletion' %}">comment supprimer ton compte</a>.</p>
+
+<h2>Tes droits</h2>
+<p>Tu peux demander à consulter, corriger, recevoir ou effacer tes données, ou t'opposer à leur utilisation. Écris à {% include "pages/contact.html" %} : la réponse arrive sous un mois.</p>
+<p>Si tu n'es pas satisfait de la réponse, tu peux t'adresser à l'<a href="https://www.autoriteprotectiondonnees.be">Autorité de protection des données</a> en Belgique, ou à l'autorité de ton pays.</p>
+
+<h2>Changements</h2>
+<p>Si cette page change, la date en haut change aussi. Un changement important sera annoncé dans l'app.</p>
+{% endblock %}
