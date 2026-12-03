@@ -13,20 +13,28 @@ struct Pill: View {
     }
 }
 
-/// Statut posé sur une jaquette : la forme de l'icône suffit, sans la couleur.
-struct StatusBadge: View {
-    let status: GameStatus
+/// Rond posé sur une jaquette : ouvre la boîte en 3D.
+struct BoxButton: View {
+    let title: String
+    let action: () -> Void
     @ScaledMetric(relativeTo: .footnote) private var scaled = 26
-    /// Plafonnée : au-delà, elle cacherait la jaquette.
+    /// Plafonnée : au-delà, il cacherait la jaquette.
     private var size: CGFloat { min(scaled, 36) }
 
     var body: some View {
-        Image(systemName: status.icon)
-            .font(.system(size: size * 0.46, weight: .bold))
-            .foregroundStyle(status == .done ? Color.onAccent : .collection)
-            .frame(width: size, height: size)
-            .background(status == .done ? Color.collection : .background, in: .circle)
-            .accessibilityLabel(status.label)
+        Button(action: action) {
+            Image(systemName: "play")
+                .font(.system(size: size * 0.46, weight: .bold))
+                .foregroundStyle(Color.collection)
+                .frame(width: size, height: size)
+                .background(Color.background, in: .circle)
+                .padding(6)
+                // Zone à toucher plus grande que le rond.
+                .frame(minWidth: Spacing.touchTarget, minHeight: Spacing.touchTarget, alignment: .topTrailing)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Boîte 3D, \(title)")
     }
 }
 

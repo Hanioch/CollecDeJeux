@@ -4,6 +4,7 @@ import SwiftUI
 struct Cover: View {
     let imageID: String
     let title: String
+    var radius = Radius.cover
 
     var body: some View {
         Color.surfaceRaised
@@ -21,7 +22,7 @@ struct Cover: View {
                     }
                 }
             }
-            .clipShape(.rect(cornerRadius: Radius.cover))
+            .clipShape(.rect(cornerRadius: radius))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
     }

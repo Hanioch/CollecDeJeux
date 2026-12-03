@@ -40,7 +40,7 @@ struct GalleryView: View {
                 ShelfRow(items: games) { game in
                     Cover(imageID: game.coverImageId, title: game.name)
                         .overlay(alignment: .topTrailing) {
-                            StatusBadge(status: game.id == 2 ? .playing : .done).padding(6)
+                            BoxButton(title: game.name) {}
                         }
                 } label: { _ in
                     Text("PS5").textStyle(.caption, color: .textSecondary)

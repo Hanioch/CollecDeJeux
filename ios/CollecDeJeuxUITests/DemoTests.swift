@@ -155,6 +155,58 @@ final class DemoTests: XCTestCase {
     }
 
     /// Même compte que testCollection.
+    @MainActor func testBox() throws {
+        _ = try signIn()
+        app.buttons["Collection"].firstMatch.tap()
+        let games = ["Elden Ring, PlayStation 5, En cours", "The Legend of Zelda: Breath of the Wild, Nintendo Switch, Fini"]
+        XCTAssert(app.buttons[games[0]].waitForExistence(timeout: 20))
+        sleep(4)
+        keep("e0 grille")
+        for (index, game) in games.enumerated() {
+            // Par le rond, puis en restant appuyé.
+            if index == 0 {
+                app.buttons["Boîte 3D, Elden Ring"].firstMatch.tap()
+            } else {
+                app.buttons[game].press(forDuration: 1)
+            }
+            XCTAssert(app.buttons["Ouvrir la boîte"].waitForExistence(timeout: 5))
+            sleep(5)
+            keep("\(index)a face")
+            let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            middle.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5)),
+                         withVelocity: .slow, thenHoldForDuration: 0.5)
+            sleep(1)
+            keep("\(index)b tranche")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)),
+                       withVelocity: .slow, thenHoldForDuration: 0.5)
+            sleep(1)
+            keep("\(index)c dos")
+            app.buttons["Ouvrir la boîte"].tap()
+            XCTAssert(app.buttons["Fermer la boîte"].waitForExistence(timeout: 5))
+            sleep(2)
+            keep("\(index)d ouverte")
+            middle.tap()
+            XCTAssert(app.buttons["Ouvrir la boîte"].waitForExistence(timeout: 5))
+            app.buttons["Fermer"].tap()
+            XCTAssert(app.buttons[game].waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["Ouvrir la boîte"].exists)
+        }
+        // Une envie : la boîte est vide.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Envie,'")).firstMatch.tap()
+        let wish = app.buttons["The Legend of Zelda: Tears of the Kingdom, Nintendo Switch"]
+        XCTAssert(wish.waitForExistence(timeout: 5))
+        wish.press(forDuration: 1)
+        app.buttons["Ouvrir la boîte"].tap()
+        sleep(4)
+        keep("2d envie")
+        app.buttons["Fermer"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tout,'")).firstMatch.tap()
+        // Un simple toucher ouvre toujours la fiche.
+        app.buttons[games[0]].tap()
+        XCTAssert(app.buttons["Retour"].waitForExistence(timeout: 10))
+    }
+
     @MainActor func testCatalog() throws {
         let field = try signIn()
         openStudio(from: field)

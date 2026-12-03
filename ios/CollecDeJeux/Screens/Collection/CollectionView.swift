@@ -11,6 +11,7 @@ struct CollectionView: View {
     @State private var platformID: Int?
     @AppStorage("collectionSort") private var sort = Shelf.Sort.added
     @State private var showsFilters = false
+    @State private var opened: Shelf.Entry?
 
     private var shelf: Shelf {
         var shelf = Shelf(items: library.items, wishes: library.wishes)
@@ -42,6 +43,13 @@ struct CollectionView: View {
         .task { if !library.hasLoaded { await library.load() } }
         .gameDestinations(api: api)
         .navigationDestination(for: Route.self) { _ in StatsView(api: api) }
+        .sensoryFeedback(.impact, trigger: opened) { $1 != nil }
+        .fullScreenCover(item: $opened) { entry in
+            BoxView(entry: entry, copy: library.items.first { $0.id == entry.id }, api: api)
+                .presentationBackground(.clear)
+        }
+        // La boîte gère sa propre apparition.
+        .transaction(value: opened) { $0.disablesAnimations = true }
         .sheet(isPresented: $showsFilters) {
             ShelfOptions(platforms: shelf.platforms, platformID: $platformID, sort: $sort)
         }
@@ -132,22 +140,26 @@ struct CollectionView: View {
             ForEach(Array(stride(from: 0, to: entries.count, by: 3)), id: \.self) { start in
                 ShelfRow(items: Array(entries[start..<min(start + 3, entries.count)])) { entry in
                     NavigationLink(value: entry.game) {
-                        Cover(imageID: entry.game.coverImageId, title: entry.game.name)
-                            .overlay(alignment: .topTrailing) {
-                                if let status = entry.status { StatusBadge(status: status).padding(6) }
-                            }
+                        BoxCover(game: entry.game, platform: entry.platform)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(HoldStyle { opened = entry })
                     .accessibilityElement(children: .ignore)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityLabel([entry.game.name, entry.platform.name, entry.status?.label]
                         .compactMap(\.self).joined(separator: ", "))
+                    .overlay(alignment: .topTrailing) {
+                        BoxButton(title: entry.game.name) { opened = entry }
+                            .padding(.top, BoxCover.bandHeight)
+                    }
                 } label: { entry in
-                    Text(entry.platform.shortName)
-                        .textStyle(.caption, color: .textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .accessibilityHidden(true)
+                    // Le bandeau ne grandit pas avec le texte.
+                    if typeSize.isAccessibilitySize {
+                        Text(entry.platform.shortName)
+                            .textStyle(.caption, color: .textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
         }
@@ -169,6 +181,18 @@ struct CollectionView: View {
         } else {
             EmptyState(icon: "shippingbox", title: "Aucun jeu ici", message: "Change le statut d'un jeu depuis sa fiche.")
         }
+    }
+}
+
+/// Toucher ouvre le lien, rester appuyé fait autre chose.
+private struct HoldStyle: PrimitiveButtonStyle {
+    let onHold: () -> Void
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(.rect)
+            .onTapGesture { configuration.trigger() }
+            .onLongPressGesture(minimumDuration: 0.4, perform: onHold)
     }
 }
 

@@ -16,14 +16,6 @@ nonisolated enum GameStatus: String, Codable, CaseIterable, Sendable {
 
     /// Sur la fiche jeu, le même statut « à faire » se dit « Pas commencé ».
     var gameLabel: String { self == .todo ? "Pas commencé" : label }
-
-    var icon: String {
-        switch self {
-        case .done: "checkmark"
-        case .playing: "play"
-        case .todo: "circle.dashed"
-        }
-    }
 }
 
 nonisolated enum GameFormat: String, Codable, CaseIterable, Sendable {
