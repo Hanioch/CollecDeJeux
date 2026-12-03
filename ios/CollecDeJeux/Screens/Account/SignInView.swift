@@ -1,6 +1,7 @@
+import AuthenticationServices
 import SwiftUI
 
-/// Connexion ou création de compte par e-mail. Apple et le mot de passe oublié arrivent avec l'onboarding.
+/// Connexion ou création de compte, avec Apple ou par e-mail.
 struct SignInView: View {
     private enum Mode: Hashable { case signIn, register }
     private enum Field { case email, password }
@@ -9,11 +10,13 @@ struct SignInView: View {
     @State private var mode = Mode.signIn
     @State private var email = ""
     @State private var password = ""
-    @State private var error: String?
-    @State private var isSending = false
+    @State private var submission = Submission()
+    @State private var nonce = ""
+    @State private var showsReset = false
     @FocusState private var focus: Field?
+    @ScaledMetric private var appleHeight: CGFloat = 48
 
-    private var canSend: Bool { email.contains("@") && !password.isEmpty && !isSending }
+    private var canSend: Bool { email.contains("@") && !password.isEmpty && !submission.isSending }
     private var actionTitle: String { mode == .signIn ? "Me connecter" : "Créer mon compte" }
 
     var body: some View {
@@ -24,75 +27,91 @@ struct SignInView: View {
                     Text("Tes jeux, tes envies et les sorties à venir, au même endroit.")
                         .textStyle(.body, color: .textSecondary)
                 }
-                .padding(.top, 48)
-                .padding(.bottom, 12)
+                .padding(.top, 40)
+                .padding(.bottom, 8)
+
+                SignInWithAppleButton(.continue, onRequest: prepareApple, onCompletion: finishApple)
+                    .signInWithAppleButtonStyle(.white)
+                    .frame(height: min(appleHeight, 64))
+                    .clipShape(.rect(cornerRadius: Radius.card))
+                    .disabled(submission.isSending)
+                Text("ou avec ton e-mail")
+                    .textStyle(.caption, color: .textSecondary)
+                    .frame(maxWidth: .infinity)
 
                 SegmentedChoice(
                     options: [(Mode.signIn, "Connexion"), (.register, "Inscription")], selection: $mode
                 )
-                field("E-mail") {
+                FormField(label: "E-mail") {
                     TextField("", text: $email)
-                        .keyboardType(.emailAddress)
-                        .textContentType(.username)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                        .emailField()
                         .focused($focus, equals: .email)
                         .submitLabel(.next)
                         .onSubmit { focus = .password }
-                        .accessibilityLabel("E-mail")
                 }
-                field("Mot de passe") {
+                FormField(label: "Mot de passe") {
                     SecureField("", text: $password)
                         .textContentType(mode == .signIn ? .password : .newPassword)
                         .focused($focus, equals: .password)
                         .submitLabel(.go)
-                        .onSubmit { send() }
-                        .accessibilityLabel("Mot de passe")
+                        .onSubmit(send)
                 }
                 if mode == .register {
                     Text("8 caractères au minimum, pas seulement des chiffres.")
                         .textStyle(.caption, color: .textSecondary)
                 }
-                if let error {
+                if let error = submission.error {
                     Text(error).textStyle(.body, color: .wish)
                 }
                 Button(actionTitle, action: send)
                     .buttonStyle(FilledButtonStyle())
                     .disabled(!canSend)
+                if mode == .signIn {
+                    Button("Mot de passe oublié") { showsReset = true }
+                        .buttonStyle(LinkButtonStyle())
+                        .frame(maxWidth: .infinity)
+                }
             }
             .padding(Spacing.gutter)
         }
         .scrollDismissesKeyboard(.interactively)
         .flatScroll()
-        .onChange(of: mode) { error = nil }
-    }
-
-    private func field(_ label: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).textStyle(.caption, color: .textSecondary).accessibilityHidden(true)
-            content()
-                .textStyle(.body)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 48)
-                .background(Color.surfaceRaised, in: .rect(cornerRadius: Radius.card))
-        }
+        .coversStatusBar()
+        .onChange(of: mode) { submission.error = nil }
+        .sheet(isPresented: $showsReset) { PasswordResetView(email: email) }
     }
 
     private func send() {
         guard canSend else { return }
-        isSending = true
-        error = nil
-        Task {
-            defer { isSending = false }
-            do {
-                switch mode {
-                case .signIn: try await session.signIn(email: email, password: password)
-                case .register: try await session.register(email: email, password: password)
-                }
-            } catch {
-                self.error = error.localizedDescription
-                AccessibilityNotification.Announcement(error.localizedDescription).post()
+        submission.run {
+            switch mode {
+            case .signIn: try await session.signIn(email: email, password: password)
+            case .register: try await session.register(email: email, password: password)
             }
         }
     }
+
+    private func prepareApple(_ request: ASAuthorizationAppleIDRequest) {
+        nonce = UUID().uuidString + UUID().uuidString
+        request.requestedScopes = [.email]
+        request.nonce = Session.hash(nonce)
+    }
+
+    private func finishApple(_ result: Result<ASAuthorization, any Error>) {
+        submission.run { [nonce] in
+            switch result {
+            case .success(let authorization):
+                guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                      let token = credential.identityToken else { throw Self.appleFailure }
+                try await session.signInWithApple(token: String(decoding: token, as: UTF8.self), nonce: nonce)
+            case .failure(let error):
+                // Fenêtre refermée : rien à signaler.
+                if (error as? ASAuthorizationError)?.code != .canceled { throw Self.appleFailure }
+            }
+        }
+    }
+
+    private static let appleFailure = APIError.rejected(
+        "La connexion avec Apple n'a pas abouti. Vérifie ton compte Apple dans Réglages, ou utilise ton e-mail."
+    )
 }

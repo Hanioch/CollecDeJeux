@@ -3,8 +3,6 @@ import SwiftUI
 struct PlanningView: View {
     let api: APIClient
 
-    private enum Route: Hashable { case follows }
-
     @Environment(Follows.self) private var follows
     @State private var planning: Planning?
     @State private var error: String?
@@ -26,7 +24,6 @@ struct PlanningView: View {
         }
         .task(id: follows.revision) { await load() }
         .gameDestinations(api: api)
-        .navigationDestination(for: Route.self) { _ in FollowsView(api: api) }
         .sheet(isPresented: $showsFilter) {
             ReasonFilter(reasons: reasons, selection: $filter)
         }
@@ -39,7 +36,7 @@ struct PlanningView: View {
     ) -> some View {
         Screen("Planning") {
             FlowLayout(spacing: 20) {
-                NavigationLink(value: Route.follows) {
+                NavigationLink(value: AppRoute.follows) {
                     Label("Suivis", systemImage: "bookmark")
                 }
                 if reasons.count > 1 {
@@ -83,7 +80,7 @@ struct PlanningView: View {
                 EmptyState(icon: "calendar", title: "Rien de prévu", message: "Aucune sortie annoncée pour tes studios et consoles suivis.")
             } else {
                 EmptyState(icon: "calendar", title: "Rien de prévu", message: "Suis un studio ou une console pour voir ses sorties à venir.")
-                NavigationLink("Choisir des consoles", value: Route.follows).buttonStyle(LinkButtonStyle())
+                NavigationLink("Choisir des consoles", value: AppRoute.follows).buttonStyle(LinkButtonStyle())
             }
         } else {
             LazyVStack(alignment: .leading, spacing: 16) {

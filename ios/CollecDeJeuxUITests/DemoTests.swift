@@ -297,6 +297,101 @@ final class DemoTests: XCTestCase {
         XCTAssert(app.buttons["Switch 2"].exists)
     }
 
+    /// Crée puis supprime demo-nouveau@example.com. Lit le code dans DEMO_MAIL_LOG, la console du backend.
+    @MainActor func testOnboardingAndSettings() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let password = environment["DEMO_PASSWORD"], let log = environment["DEMO_MAIL_LOG"] else {
+            throw XCTSkip("Réglages de test absents")
+        }
+        let email = "demo-nouveau@example.com"
+        if let size = environment["DEMO_TEXT_SIZE"] {
+            app.launchArguments = ["-UIPreferredContentSizeCategoryName", size]
+        }
+        app.launch()
+        XCTAssert(app.buttons["Inscription"].waitForExistence(timeout: 10))
+        sleep(1)
+        keep("g1 connexion")
+        app.buttons["Inscription"].tap()
+        type(email, in: app.textFields["E-mail"])
+        typeNew(password, in: app.secureTextFields["Mot de passe"])
+        reveal(app.buttons["Créer mon compte"]).tap()
+        XCTAssert(app.buttons["Passer"].waitForExistence(timeout: 15))
+        closePasswordSheet()
+        XCTAssert(app.buttons["Jeu de rôle"].waitForExistence(timeout: 10))
+        reveal(app.buttons["Jeu de rôle"]).tap()
+        sleep(1)
+        keep("g2 genres")
+        app.buttons["Continuer"].tap()
+        XCTAssert(app.buttons["Nintendo Switch 2"].waitForExistence(timeout: 10))
+        reveal(app.buttons["Nintendo Switch 2"]).tap()
+        sleep(1)
+        keep("g3 consoles")
+        app.buttons["Terminer"].tap()
+
+        app.buttons["Nouveautés"].firstMatch.tap()
+        XCTAssert(app.buttons["1 genre"].waitForExistence(timeout: 15))
+        app.buttons["Réglages"].firstMatch.tap()
+        XCTAssert(app.staticTexts[email].waitForExistence(timeout: 10)
+            || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", email)).firstMatch.exists)
+        keep("g4 réglages")
+        app.buttons["À propos"].tap()
+        sleep(1)
+        keep("g5 à propos")
+        app.buttons["Retour"].tap()
+        reveal(app.buttons["Me déconnecter"]).tap()
+        app.alerts.buttons["Me déconnecter"].tap()
+
+        // Mot de passe oublié, avec le code envoyé par le backend.
+        XCTAssert(reveal(app.buttons["Mot de passe oublié"]).waitForExistence(timeout: 10))
+        app.buttons["Mot de passe oublié"].tap()
+        type(email, in: app.textFields["Adresse du compte"])
+        reveal(app.buttons["Envoyer le code"]).tap()
+        let field = app.textFields["Code reçu"]
+        XCTAssert(field.waitForExistence(timeout: 10))
+        sleep(1)
+        let mail = try String(contentsOfFile: log, encoding: .utf8)
+        let code = try XCTUnwrap(mail.components(separatedBy: "Ton code : ").last).prefix(8)
+        type("00000000", in: field)
+        typeNew(password + "z", in: app.secureTextFields["Nouveau mot de passe"])
+        keep("g6 code")
+        reveal(app.buttons["Changer le mot de passe"]).tap()
+        XCTAssert(app.staticTexts["Code incorrect ou expiré."].waitForExistence(timeout: 10))
+        type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8) + code, in: reveal(field))
+        reveal(app.buttons["Changer le mot de passe"]).tap()
+        XCTAssert(app.textFields["Titre d'un jeu"].waitForExistence(timeout: 15))
+        closePasswordSheet()
+
+        app.buttons["Réglages"].firstMatch.tap()
+        reveal(app.buttons["Supprimer mon compte"]).tap()
+        sleep(1)
+        keep("g7 suppression")
+        app.alerts.buttons["Supprimer"].tap()
+        XCTAssert(app.buttons["Me connecter"].waitForExistence(timeout: 15))
+        type(email, in: app.textFields["E-mail"])
+        type(password + "z", in: app.secureTextFields["Mot de passe"])
+        reveal(app.buttons["Me connecter"]).tap()
+        XCTAssert(app.staticTexts["E-mail ou mot de passe incorrect."].waitForExistence(timeout: 10))
+    }
+
+    /// iOS propose un mot de passe robuste à la place du clavier : on referme.
+    @MainActor private func typeNew(_ password: String, in field: XCUIElement) {
+        field.tap()
+        let close = app.buttons.matching(NSPredicate(format: "label IN {'Fermer', 'Close', 'close'}")).firstMatch
+        if close.waitForExistence(timeout: 4) {
+            close.tap()
+            sleep(1)
+        } else {
+            print("ARBRE", app.debugDescription)
+        }
+        type(password, in: field)
+    }
+
+    @discardableResult
+    @MainActor private func reveal(_ element: XCUIElement) -> XCUIElement {
+        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+        return element
+    }
+
     @MainActor private func openStudio(from field: XCUIElement) {
         type("elden ring", in: field)
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Elden Ring'")).firstMatch
@@ -334,6 +429,11 @@ final class DemoTests: XCTestCase {
 
         let field = app.textFields["Titre d'un jeu"]
         XCTAssert(field.waitForExistence(timeout: 10))
+        closePasswordSheet()
+        return field
+    }
+
+    @MainActor private func closePasswordSheet() {
         // iOS propose d'enregistrer le mot de passe, dans l'app ou au-dessus selon la version.
         let sheets = [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")].map { $0.buttons["Plus tard"] }
         for _ in 0..<8 {
@@ -344,7 +444,6 @@ final class DemoTests: XCTestCase {
             sleep(1)
         }
         sleep(2)
-        return field
     }
 
     @MainActor private func type(_ text: String, in element: XCUIElement) {

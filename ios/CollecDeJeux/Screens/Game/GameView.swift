@@ -195,6 +195,7 @@ extension View {
     /// Destinations communes à tous les onglets.
     func gameDestinations(api: APIClient) -> some View {
         navigationDestination(for: Game.self) { GameView(initial: $0, api: api) }
+            .navigationDestination(for: AppRoute.self) { $0.destination(api: api) }
             .navigationDestination(for: Company.self) { CatalogView(company: $0, api: api) }
             .navigationDestination(for: GameDetail.Franchise.self) { CatalogView(franchise: $0, api: api) }
     }

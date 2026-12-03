@@ -39,7 +39,20 @@ struct Screen<Accessory: View, Content: View>: View {
                     }
                     .padding(.leading, -14)
                 } else {
-                    Text(title).textStyle(.screenTitle).accessibilityAddTraits(.isHeader)
+                    HStack {
+                        Text(title).textStyle(.screenTitle).accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        NavigationLink(value: AppRoute.settings) {
+                            Image(systemName: "gearshape")
+                                .font(.system(size: 20, weight: .medium))
+                                .foregroundStyle(Color.textSecondary)
+                                .frame(width: Spacing.touchTarget, height: Spacing.touchTarget)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Réglages")
+                        .padding(.trailing, -12)
+                    }
                 }
                 accessory
             }

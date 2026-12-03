@@ -57,6 +57,13 @@ extension View {
 }
 
 extension View {
+    /// Pour les écrans sans en-tête fixe : le contenu ne passe pas sous l'heure.
+    func coversStatusBar() -> some View {
+        overlay(alignment: .top) {
+            Color.background.frame(height: 0).background(Color.background, ignoresSafeAreaEdges: .top)
+        }
+    }
+
     /// Fond de l'app, sans le flou qu'iOS 26 ajoute en haut et en bas des listes.
     @ViewBuilder func flatScroll() -> some View {
         if #available(iOS 26, *) {

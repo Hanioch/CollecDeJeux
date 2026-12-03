@@ -1,0 +1,63 @@
+import Foundation
+import Testing
+@testable import CollecDeJeux
+
+extension APIClientTests {
+    private nonisolated static let tokens = #"{"access":"a","refresh":"b"}"#
+
+    @Test func newAccountsAreWelcomed() async throws {
+        let byEmail = Session(api: client { _ in (201, Self.tokens) })
+        try await byEmail.register(email: "a@b.c", password: "x")
+        #expect(byEmail.state == .welcome)
+        byEmail.finishWelcome()
+        #expect(byEmail.state == .signedIn)
+
+        let newApple = Session(api: client { _ in (201, #"{"access":"a","refresh":"b","created":true}"#) })
+        try await newApple.signInWithApple(token: "t", nonce: "n")
+        #expect(newApple.state == .welcome)
+        let knownApple = Session(api: client { _ in (200, Self.tokens) })
+        try await knownApple.signInWithApple(token: "t", nonce: "n")
+        #expect(knownApple.state == .signedIn)
+    }
+
+    @Test func appleRefusalAndConflictAreExplained() async {
+        let refused = Session(api: client { _ in (401, "{}") })
+        await #expect(throws: APIError.rejected("Apple n'a pas pu confirmer ton identité. Réessaie.")) {
+            try await refused.signInWithApple(token: "t", nonce: "n")
+        }
+        let taken = Session(api: client { _ in (409, #"{"detail":"Déjà pris.","code":"email_taken"}"#) })
+        await #expect(throws: APIError.rejected("Déjà pris.")) { try await taken.signInWithApple(token: "t", nonce: "n") }
+        // Valeur de référence SHA-256 de « abc ».
+        #expect(Session.hash("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    }
+
+    @Test func passwordResetSignsIn() async throws {
+        let session = Session(api: client { request in request.url!.path().hasSuffix("confirm") ? (200, Self.tokens) : (204, "") })
+        try await session.requestPasswordCode(email: "a@b.c")
+        try await session.resetPassword(email: "a@b.c", code: "1234 5678", password: "x")
+        #expect(session.state == .signedIn && store.load()?.refresh == "b")
+    }
+
+    @Test func wrongCodeIsExplained() async {
+        let session = Session(api: client { _ in (400, #"{"code":["Code incorrect ou expiré."]}"#) })
+        await #expect(throws: APIError.rejected("Code incorrect ou expiré.")) {
+            try await session.resetPassword(email: "a@b.c", code: "1", password: "x")
+        }
+        #expect(APIError(status: 400, body: Data(#"{"code":"technique"}"#.utf8)) == .server)
+    }
+
+    @Test func signOutWorksOffline() async {
+        let session = Session(api: client { _ in throw URLError(.notConnectedToInternet) })
+        await session.signOut()
+        #expect(session.state == .signedOut && store.load() == nil)
+    }
+
+    @Test func failedDeletionKeepsTheSession() async throws {
+        let failing = Session(api: client { _ in (500, "") })
+        await #expect(throws: APIError.server) { try await failing.deleteAccount() }
+        #expect(store.load() != nil)
+        let session = Session(api: client { _ in (204, "") })
+        try await session.deleteAccount()
+        #expect(session.state == .signedOut && store.load() == nil)
+    }
+}

@@ -3,8 +3,6 @@ import SwiftUI
 struct NewsView: View {
     let api: APIClient
 
-    private enum Route: Hashable { case genres }
-
     private enum Period: String, CaseIterable {
         case recent, upcoming
 
@@ -40,7 +38,7 @@ struct NewsView: View {
         Screen("Nouveautés") {
             SegmentedChoice(options: Period.allCases.map { ($0, $0.label) }, selection: $period)
             FlowLayout(spacing: 20) {
-                NavigationLink(value: Route.genres) { Label(genresLabel, systemImage: "tag") }
+                NavigationLink(value: AppRoute.genres) { Label(genresLabel, systemImage: "tag") }
                 Button { showsFilter = true } label: {
                     Label(platformID == 0 ? "Toutes les plateformes" : platformName, systemImage: "line.3.horizontal.decrease")
                 }
@@ -58,7 +56,6 @@ struct NewsView: View {
         }
         .task(id: query) { await load() }
         .gameDestinations(api: api)
-        .navigationDestination(for: Route.self) { _ in GenresView(api: api) }
         .sheet(isPresented: $showsFilter) {
             PlatformFilter(api: api, platformID: $platformID, platformName: $platformName)
         }

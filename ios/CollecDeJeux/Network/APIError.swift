@@ -40,8 +40,9 @@ nonisolated enum APIError: LocalizedError, Equatable {
             case let string as String: string
             case let list as [Any]: list.lazy.compactMap(text).first
             case let object as [String: Any]:
+                // « code » en texte seul est un identifiant technique ; en liste, c'est l'erreur du champ.
                 text(object["detail"]) ?? object.sorted { $0.key < $1.key }
-                    .lazy.filter { $0.key != "code" }.compactMap { text($0.value) }.first
+                    .lazy.filter { $0.key != "code" || $0.value is [Any] }.compactMap { text($0.value) }.first
             default: nil
             }
         }

@@ -34,6 +34,7 @@ struct CollecDeJeuxApp: App {
         switch session.state {
         case .loading: Color.background.ignoresSafeArea()
         case .signedOut: SignInView()
+        case .welcome: WelcomeView(api: session.api)
         case .signedIn: MainTabs(api: session.api)
         }
     }

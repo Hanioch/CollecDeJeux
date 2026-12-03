@@ -142,9 +142,10 @@ def apple_token(monkeypatch, settings):
 
 
 def test_apple_sign_in(api, apple_token):
-    assert post(api, "auth/apple", identity_token=apple_token(), nonce="n").status_code == 201
+    first = post(api, "auth/apple", identity_token=apple_token(), nonce="n")
+    assert first.status_code == 201 and first.data["created"]
     again = post(api, "auth/apple", identity_token=apple_token(email=None), nonce="n")
-    assert again.status_code == 200 and User.objects.count() == 1
+    assert again.status_code == 200 and "created" not in again.data and User.objects.count() == 1
     assert me(again.data["access"]).status_code == 200
 
 

@@ -93,7 +93,8 @@ class AppleView(PublicView):
                 {"detail": "Un compte existe déjà avec cette adresse. Connecte-toi par e-mail.", "code": "email_taken"},
                 status=status.HTTP_409_CONFLICT,
             )
-        return Response(tokens(user), status=status.HTTP_201_CREATED)
+        # L'app propose alors de choisir genres et consoles.
+        return Response({**tokens(user), "created": True}, status=status.HTTP_201_CREATED)
 
 
 class ResetRequestView(PublicView):

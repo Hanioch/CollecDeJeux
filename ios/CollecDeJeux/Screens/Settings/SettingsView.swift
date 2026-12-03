@@ -1,0 +1,124 @@
+import SwiftUI
+
+/// Pages accessibles depuis tous les onglets.
+enum AppRoute: Hashable { case settings, genres, follows, about, fontLicense }
+
+extension AppRoute {
+    @ViewBuilder func destination(api: APIClient) -> some View {
+        switch self {
+        case .settings: SettingsView()
+        case .genres: GenresView(api: api)
+        case .follows: FollowsView(api: api)
+        case .about: AboutView()
+        case .fontLicense: FontLicenseView()
+        }
+    }
+}
+
+struct SettingsView: View {
+    @Environment(Session.self) private var session
+    @Environment(Profile.self) private var profile
+    @State private var submission = Submission()
+    @State private var confirmsSignOut = false
+    @State private var confirmsDeletion = false
+
+    var body: some View {
+        Screen("Réglages", isPushed: true) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !profile.email.isEmpty {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Compte").textStyle(.caption, color: .textSecondary)
+                            Text(profile.email).textStyle(.headline)
+                        }
+                        .padding(.bottom, 16)
+                        .accessibilityElement(children: .combine)
+                    }
+                    link("Genres favoris", .genres)
+                    link("Studios et consoles suivis", .follows)
+                    link("À propos", .about)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Button("Me déconnecter") { confirmsSignOut = true }
+                            .buttonStyle(LinkButtonStyle())
+                        Button("Supprimer mon compte") { confirmsDeletion = true }
+                            .font(TextStyle.headline.font)
+                            .foregroundStyle(Color.wish)
+                            .frame(minHeight: Spacing.touchTarget)
+                        if let error = submission.error { Text(error).textStyle(.body, color: .wish) }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(submission.isSending)
+                    .padding(.top, 24)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Spacing.gutter)
+                .padding(.vertical, 12)
+            }
+        }
+        .task { if !profile.hasLoaded { await profile.load() } }
+        .alert("Te déconnecter ?", isPresented: $confirmsSignOut) {
+            Button("Me déconnecter") { Task { await session.signOut() } }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Ta collection reste enregistrée sur ton compte.")
+        }
+        .alert("Supprimer ton compte ?", isPresented: $confirmsDeletion) {
+            Button("Supprimer", role: .destructive) { submission.run { try await session.deleteAccount() } }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Ta collection, tes envies et tes suivis seront effacés définitivement.")
+        }
+    }
+
+    private func link(_ title: String, _ route: AppRoute) -> some View {
+        NavigationLink(value: route) {
+            HStack {
+                Text(title).textStyle(.headline)
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(Color.textSecondary).accessibilityHidden(true)
+            }
+            .frame(minHeight: 52)
+            .contentShape(.rect)
+            .overlay(alignment: .bottom) { Rectangle().fill(Color.separatorLine).frame(height: 1) }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct AboutView: View {
+    private var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    }
+
+    var body: some View {
+        Screen("À propos", isPushed: true) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("CollecDeJeux \(version)").textStyle(.headline)
+                    Text("Application gratuite, sans publicité et sans usage commercial.").textStyle(.body)
+                    Link("Données : IGDB.com", destination: URL(string: "https://www.igdb.com")!)
+                        .buttonStyle(LinkButtonStyle())
+                    Text("Les synopsis sont traduits sur ton iPhone.").textStyle(.body)
+                    NavigationLink("Licence de la police Manrope", value: AppRoute.fontLicense)
+                        .buttonStyle(LinkButtonStyle())
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Spacing.gutter)
+                .padding(.vertical, 12)
+            }
+        }
+    }
+}
+
+private struct FontLicenseView: View {
+    private let text = Bundle.main.url(forResource: "Manrope-OFL", withExtension: "txt")
+        .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "SIL Open Font License 1.1"
+
+    var body: some View {
+        Screen("Police Manrope", isPushed: true) {
+            ScrollView {
+                Text(text).textStyle(.caption).padding(.horizontal, Spacing.gutter).padding(.bottom, 24)
+            }
+        }
+    }
+}

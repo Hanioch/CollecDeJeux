@@ -29,6 +29,12 @@ actor APIClient {
         store.save(new)
     }
 
+    /// Prévient le serveur si possible. Hors ligne, l'iPhone oublie quand même la session.
+    func signOut() async {
+        if let tokens { _ = try? await send("POST", "auth/logout", body: ["refresh": tokens.refresh], signed: false) }
+        setTokens(nil)
+    }
+
     func get<Value: Decodable & Sendable>(_ path: String, query: [String: String] = [:]) async throws -> Value {
         try Self.decode(await send("GET", path, query: query))
     }
@@ -49,6 +55,8 @@ actor APIClient {
         var request = URLRequest(url: url(path, query))
         request.httpMethod = method
         request.timeoutInterval = 30
+        // Rien ne doit survivre à un changement de compte.
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         if let body {
             request.httpBody = try Self.encoder.encode(body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
