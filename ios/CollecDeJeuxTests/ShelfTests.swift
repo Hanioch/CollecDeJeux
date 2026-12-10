@@ -36,6 +36,12 @@ struct ShelfTests {
         #expect(shelf.entries(.all, sort: .added).map(\.game.id) == [4, 1, 3, 2])
         #expect(shelf.entries(.all, sort: .release).map(\.game.id) == [1, 3, 4, 2])
         #expect(shelf.entries(.wishes, sort: .title).map(\.status) == [nil])
+        var rated = shelf
+        rated.scores = [3: 18, 1: 12, 4: 18]
+        // Égalité de note : par titre. Sans avis : à la fin.
+        #expect(rated.entries(.all, sort: .score).map(\.game.id) == [4, 3, 1, 2])
+        // PC avant PlayStation 5, puis par titre dans chaque console.
+        #expect(shelf.entries(.all, sort: .platform).map(\.game.id) == [2, 4, 3, 1])
     }
 
     @Test func stats() {

@@ -12,9 +12,13 @@ struct CollectionView: View {
     @AppStorage("collectionSort") private var sort = Shelf.Sort.added
     @State private var showsFilters = false
     @State private var opened: GameBox?
+    @AppStorage("collectionSpines") private var showsSpines = false
+    /// La tranche sortie de l'étagère pendant que sa boîte est ouverte.
+    @State private var pulled: UUID?
 
     private var shelf: Shelf {
         var shelf = Shelf(items: library.items, wishes: library.wishes)
+        shelf.scores = Dictionary(library.reviews.map { ($0.game.id, $0.score) }, uniquingKeysWith: max)
         // Le dernier jeu de la console filtrée a pu partir : le filtre tombe avec lui.
         if shelf.platforms.contains(where: { $0.id == platformID }) { shelf.platformID = platformID }
         return shelf
@@ -44,6 +48,7 @@ struct CollectionView: View {
         .gameDestinations(api: api)
         .navigationDestination(for: Route.self) { _ in StatsView(api: api) }
         .showsBox($opened, api: api)
+        .onChange(of: opened) { _, box in if box == nil { pulled = nil } }
         .sheet(isPresented: $showsFilters) {
             ShelfOptions(platforms: shelf.platforms, platformID: $platformID, sort: $sort)
         }
@@ -93,11 +98,16 @@ struct CollectionView: View {
 
     private func summary(_ shelf: Shelf) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(counted(library.items.count, "jeu", "jeux")).textStyle(.title)
+            HStack(alignment: .firstTextBaseline) {
+                Text(counted(library.items.count, "jeu", "jeux")).textStyle(.title)
+                Spacer()
+                layoutPicker
+            }
             Text("\(shelf.donePercent) % finis, \(counted(library.wishes.count, "envie", "envies"))")
                 .textStyle(.body, color: .textSecondary)
             FlowLayout(spacing: 20) {
                 NavigationLink(value: Route.stats) { link("Statistiques", icon: "chart.bar") }
+
                 if !shelf.platforms.isEmpty {
                     Button { showsFilters = true } label: {
                         link(optionsLabel(shelf), icon: "line.3.horizontal.decrease")
@@ -109,6 +119,29 @@ struct CollectionView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Spacing.gutter)
+    }
+
+    /// Jaquettes ou tranches sur l'étagère.
+    private var layoutPicker: some View {
+        HStack(spacing: 2) {
+            ForEach([false, true], id: \.self) { spines in
+                let isOn = showsSpines == spines
+                Button { withAnimation(.snappy) { showsSpines = spines } } label: {
+                    Image(systemName: spines ? "books.vertical" : "square.grid.3x3")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(isOn ? Color.onAccent : .textSecondary)
+                        .frame(width: 44, height: 36)
+                        .background(isOn ? Color.collection : .clear, in: .rect(cornerRadius: Radius.card - 3))
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(spines ? "Étagère" : "Jaquettes")
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Color.surfaceRaised, in: .rect(cornerRadius: Radius.card))
+        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 8 }
     }
 
     private func link(_ text: String, icon: String) -> some View {
@@ -130,6 +163,15 @@ struct CollectionView: View {
         let entries = shelf.entries(section, sort: sort)
         if entries.isEmpty {
             empty(shelf)
+        } else if showsSpines {
+            SpineShelf(entries: entries, pulled: pulled) { entry in
+                pulled = entry.id
+                // La tranche sort d'abord de la rangée, puis la boîte s'ouvre.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(320))
+                    if pulled == entry.id { open(entry) }
+                }
+            }
         } else {
             ForEach(Array(stride(from: 0, to: entries.count, by: 3)), id: \.self) { start in
                 ShelfRow(items: Array(entries[start..<min(start + 3, entries.count)])) { entry in

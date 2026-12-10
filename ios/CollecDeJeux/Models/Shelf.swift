@@ -28,13 +28,15 @@ nonisolated struct Shelf {
     }
 
     enum Sort: String, CaseIterable {
-        case title, added, release
+        case title, added, release, score, platform
 
         var label: String {
             switch self {
             case .title: "Titre"
             case .added: "Date d'ajout"
             case .release: "Date de sortie"
+            case .score: "Note"
+            case .platform: "Console"
             }
         }
     }
@@ -51,6 +53,8 @@ nonisolated struct Shelf {
     var items: [CollectionItem]
     var wishes: [WishlistItem]
     var platformID: Int?
+    /// Note de chaque jeu, par identifiant, pour le tri par note.
+    var scores: [Int: Int] = [:]
 
     /// Consoles présentes dans la collection ou les envies.
     var platforms: [Platform] {
@@ -71,6 +75,14 @@ nonisolated struct Shelf {
                 guard let first = a.game.firstReleaseDate else { return false }
                 guard let second = b.game.firstReleaseDate else { return true }
                 return first > second
+            case .score where scores[a.game.id] != scores[b.game.id]:
+                // Les mieux notés d'abord, les jeux sans avis à la fin.
+                guard let first = scores[a.game.id] else { return false }
+                guard let second = scores[b.game.id] else { return true }
+                return first > second
+            case .platform where a.platform.id != b.platform.id:
+                // Les jeux d'une même console côte à côte, consoles par ordre alphabétique.
+                return a.platform.name.localizedStandardCompare(b.platform.name) == .orderedAscending
             default:
                 let order = a.game.name.localizedStandardCompare(b.game.name)
                 if order != .orderedSame { return order == .orderedAscending }
