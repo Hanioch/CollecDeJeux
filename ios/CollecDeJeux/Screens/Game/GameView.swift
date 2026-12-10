@@ -6,13 +6,14 @@ struct GameView: View {
     let api: APIClient
 
     private enum Sheet: Identifiable {
-        case add, edit(CollectionItem), wish
+        case add, edit(CollectionItem), wish, review
 
         var id: String {
             switch self {
             case .add: "add"
             case .edit(let item): item.id.uuidString
             case .wish: "wish"
+            case .review: "review"
             }
         }
     }
@@ -35,6 +36,7 @@ struct GameView: View {
                     header
                     actions
                     ForEach(library.copies(of: game)) { copyCard($0) }
+                    if !library.copies(of: game).isEmpty { reviewCard }
                     if let detail {
                         facts(detail)
                         SynopsisView(gameID: detail.id, source: detail.summaryEn)
@@ -60,6 +62,7 @@ struct GameView: View {
             case .add: CopyForm(game: game, editions: detail?.editions ?? [])
             case .edit(let item): CopyForm(game: game, editions: detail?.editions ?? [], existing: item)
             case .wish: WishForm(game: game)
+            case .review: ReviewForm(game: game, existing: library.review(of: game))
             }
         }
     }
@@ -143,6 +146,46 @@ struct GameView: View {
             Task { await library.toggleWish(game, on: game.platforms[0]) }
         } else {
             sheet = .wish
+        }
+    }
+
+    /// Seuls les jeux de la collection se notent.
+    @ViewBuilder private var reviewCard: some View {
+        if let review = library.review(of: game) {
+            Button { sheet = .review } label: {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("Mon avis").textStyle(.headline)
+                        if let rank = review.topRank {
+                            Text("n° \(rank) de mon Top").textStyle(.caption, color: .review)
+                        }
+                        Spacer()
+                        ScoreBadge(score: review.score)
+                    }
+                    if !review.text.isEmpty {
+                        Text(review.text)
+                            .textStyle(.body, color: .textSecondary)
+                            .lineLimit(6)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.surface, in: .rect(cornerRadius: Radius.card))
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Modifier mon avis")
+        } else {
+            Button { sheet = .review } label: {
+                Label("Noter ce jeu", systemImage: "star")
+                    .font(TextStyle.button.font)
+                    .foregroundStyle(Color.review)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(Color.surfaceRaised, in: .rect(cornerRadius: Radius.card))
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
         }
     }
 

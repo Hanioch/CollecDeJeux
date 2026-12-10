@@ -11,6 +11,8 @@ extension Color {
     /// Collection, onglet actif, liens.
     static let collection = Color(hex: 0x8CB4FF)
     static let wish = Color(hex: 0xFF6B6B)
+    /// Notes et avis.
+    static let review = Color(hex: 0xF5C451)
     /// Texte sur un bouton plein.
     static let onAccent = Color(hex: 0x0B0D10)
 

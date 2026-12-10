@@ -11,8 +11,15 @@ from catalog.serializers import CompanySerializer, GameSerializer, PlatformSeria
 from catalog.upcoming import sync_if_needed
 
 from . import services
-from .models import CollectionItem, FollowedCompany, FollowedPlatform, WishlistItem
-from .serializers import CollectionInput, CollectionItemSerializer, WishInput, WishlistItemSerializer
+from .models import CollectionItem, FollowedCompany, FollowedPlatform, Review, WishlistItem
+from .serializers import (
+    CollectionInput,
+    CollectionItemSerializer,
+    ReviewInput,
+    ReviewSerializer,
+    WishInput,
+    WishlistItemSerializer,
+)
 
 MAX_BATCH = 500
 
@@ -34,10 +41,13 @@ class ItemsView(APIView):
             raise ValidationError({"items": [f"Liste de 1 à {MAX_BATCH} éléments attendue."]})
         data = self.input_class(data=items, many=True)
         data.is_valid(raise_exception=True)
-        services.upsert(self.model, request.user, data.validated_data)
+        self.save(request.user, data.validated_data)
         # Les lignes perdantes (supprimées ou en double) sont absentes de la réponse.
         saved = services.live(self.model, request.user).filter(pk__in=[e["id"] for e in data.validated_data])
         return Response(self.output_class(saved, many=True).data)
+
+    def save(self, user, entries):
+        services.upsert(self.model, user, entries)
 
 
 class ItemView(APIView):
@@ -66,6 +76,17 @@ class WishlistView(ItemsView):
 
 class WishlistItemView(ItemView):
     model = WishlistItem
+
+
+class ReviewsView(ItemsView):
+    model, input_class, output_class = Review, ReviewInput, ReviewSerializer
+
+    def save(self, user, entries):
+        services.upsert_reviews(user, entries)
+
+
+class ReviewView(ItemView):
+    model = Review
 
 
 class StatsView(APIView):

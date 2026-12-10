@@ -135,14 +135,17 @@ extension APIClientTests {
         let game = #"{"id":1,"name":"Jeu","cover_image_id":"","first_release_date":null,"platforms":[]}"#
         let platform = #"{"id":6,"name":"PC","abbreviation":"PC","logo_image_id":""}"#
         let item = #"{"id":"6f1c1d0e-8a51-4d0b-9c9f-0a6a3c0f8f11","game":\#(game),"platform":\#(platform),"added_at":"2026-12-03T02:00:00.123456+01:00","modified_at":"2026-12-03T02:00:00+01:00""#
+        let review = #"{"id":"7f1c1d0e-8a51-4d0b-9c9f-0a6a3c0f8f12","game":\#(game),"score":17,"text":"Top","top_rank":2,"added_at":"2026-12-03T02:00:00+01:00","modified_at":"2026-12-03T02:00:00+01:00"}"#
         let library = Library(api: client { request in
-            let isWish = request.url!.path().hasSuffix("wishlist")
-            return (200, isWish ? "[\(item)}]" : #"[\#(item),"format":"digital","edition":"Gold","status":"en_cours"}]"#)
+            let path = request.url!.path()
+            if path.hasSuffix("reviews") { return (200, "[\(review)]") }
+            return (200, path.hasSuffix("wishlist") ? "[\(item)}]" : #"[\#(item),"format":"digital","edition":"Gold","status":"en_cours"}]"#)
         })
         await library.load()
         #expect(library.error == nil && library.hasLoaded)
         #expect(library.items.first?.status == .playing && library.items.first?.format == .digital)
         #expect(library.wishes.first?.platform.id == 6)
+        #expect(library.reviews.first?.score == 17 && library.reviews.first?.topRank == 2 && library.top.count == 1)
     }
 
     @Test func gameDetailIsDecoded() async throws {

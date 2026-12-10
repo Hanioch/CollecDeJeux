@@ -1,4 +1,4 @@
-"""Collection et envies : écritures idempotentes, la modification la plus récente l'emporte."""
+"""Collection, envies et avis : écritures idempotentes, la modification la plus récente l'emporte."""
 
 from collections import defaultdict
 
@@ -13,7 +13,7 @@ from catalog.models import Game, Platform, ReleaseDate
 from catalog.translations import GENRES_FR
 from catalog.upcoming import OPEN_MIN_HYPES, OPEN_PLATFORMS, UNDATED_MIN_HYPES, upcoming_releases
 
-from .models import CollectionItem, WishlistItem
+from .models import CollectionItem, Review, WishlistItem
 
 
 def upsert(model, user, entries):
@@ -69,6 +69,43 @@ def _upsert_one(model, user, entry):
     model.objects.update_or_create(pk=pk, defaults={**values, "user": user})
 
 
+def upsert_reviews(user, entries):
+    """Comme `upsert`, pour les avis. On ne note qu'un jeu qu'on possède."""
+    with transaction.atomic():
+        _lock(user)
+        for entry in entries:
+            _upsert_review(user, entry)
+
+
+def _upsert_review(user, entry):
+    now = timezone.now()
+    values = {
+        **entry,
+        "added_at": min(entry["added_at"], now),
+        "modified_at": min(entry["modified_at"], now),
+    }
+    pk = values.pop("id")
+    review = Review.objects.filter(pk=pk).first()
+    if review and review.user_id != user.pk:
+        raise NotFound()
+    if review and review.game_id != values["game_id"]:
+        raise ValidationError({"game_id": ["Un avis ne change pas de jeu."]})
+    if review and review.modified_at >= values["modified_at"]:
+        return
+    if not review and not CollectionItem.objects.filter(user=user, game_id=values["game_id"], deleted=False).exists():
+        raise ValidationError({"game_id": ["Ajoute d'abord ce jeu à ta collection pour le noter."]})
+
+    # Même jeu noté depuis un autre appareil : l'avis le plus récent l'emporte.
+    other = Review.objects.filter(user=user, game_id=values["game_id"], deleted=False).exclude(pk=pk).first()
+    values["deleted"] = False
+    if other and other.modified_at >= values["modified_at"]:
+        values["deleted"] = True
+    elif other:
+        other.deleted, other.modified_at = True, values["modified_at"]
+        other.save(update_fields=["deleted", "modified_at"])
+    Review.objects.update_or_create(pk=pk, defaults={**values, "user": user})
+
+
 def delete(model, user, pk, modified_at):
     modified_at = min(modified_at, timezone.now())
     with transaction.atomic():
@@ -79,7 +116,9 @@ def delete(model, user, pk, modified_at):
 
 
 def live(model, user):
-    items = model.objects.filter(user=user, deleted=False).select_related("game", "platform")
+    items = model.objects.filter(user=user, deleted=False).select_related("game")
+    if model is not Review:
+        items = items.select_related("platform")
     return items.prefetch_related("game__platforms").order_by("-added_at", "pk")
 
 

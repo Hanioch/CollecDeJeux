@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Collection et envies. Chaque modification s'affiche et s'enregistre sur l'iPhone tout de suite,
+/// Collection, envies et avis. Chaque modification s'affiche et s'enregistre sur l'iPhone tout de suite,
 /// puis part au serveur dès que possible. Le serveur garde la plus récente.
 @Observable
 final class Library {
@@ -11,27 +11,40 @@ final class Library {
         case saveWish(WishlistItem)
         case deleteItem(UUID, Date)
         case deleteWish(UUID, Date)
+        case saveReview(Review)
+        case deleteReview(UUID, Date)
 
         var id: UUID {
             switch self {
             case .saveItem(let item): item.id
             case .saveWish(let wish): wish.id
-            case .deleteItem(let id, _), .deleteWish(let id, _): id
+            case .saveReview(let review): review.id
+            case .deleteItem(let id, _), .deleteWish(let id, _), .deleteReview(let id, _): id
             }
         }
 
-        var isItemSave: Bool { if case .saveItem = self { true } else { false } }
+        /// Les enregistrements de même sorte qui se suivent partent dans un seul envoi.
+        var batchKind: String? {
+            switch self {
+            case .saveItem: "collection"
+            case .saveReview: "reviews"
+            default: nil
+            }
+        }
     }
 
     private nonisolated struct Snapshot: Codable {
         var items: [CollectionItem]
         var wishes: [WishlistItem]
+        /// Absent des sauvegardes d'avant les avis.
+        var reviews: [Review]?
         var pending: [Change]
         var hasLoaded: Bool
     }
 
     private(set) var items: [CollectionItem] = []
     private(set) var wishes: [WishlistItem] = []
+    private(set) var reviews: [Review] = []
     private(set) var pending: [Change] = []
     private(set) var hasLoaded = false
     /// Échec du premier chargement, affiché à la place de la collection.
@@ -59,6 +72,7 @@ final class Library {
         self.retryDelay = retryDelay
         if let data = store.data(Self.key), let saved = try? JSONDecoder().decode(Snapshot.self, from: data) {
             (items, wishes, pending, hasLoaded) = (saved.items, saved.wishes, saved.pending, saved.hasLoaded)
+            reviews = saved.reviews ?? []
         }
     }
 
@@ -71,14 +85,15 @@ final class Library {
         await sync()
         do {
             var before: Int
-            var server: (items: [CollectionItem], wishes: [WishlistItem])
+            var server: (items: [CollectionItem], wishes: [WishlistItem], reviews: [Review])
             repeat {
                 before = confirmed
                 async let items: [CollectionItem] = api.get("collection")
                 async let wishes: [WishlistItem] = api.get("wishlist")
-                server = try await (items, wishes)
+                async let reviews: [Review] = api.get("reviews")
+                server = try await (items, wishes, reviews)
             } while before != confirmed
-            (items, wishes) = server
+            (items, wishes, reviews) = server
             pending.forEach(apply)
             hasLoaded = true
             isOffline = false
@@ -100,6 +115,15 @@ final class Library {
 
     func wishes(for game: Game) -> [WishlistItem] {
         wishes.filter { $0.game.id == game.id }
+    }
+
+    func review(of game: Game) -> Review? {
+        reviews.first { $0.game.id == game.id }
+    }
+
+    /// Avis rangés dans le Top, du préféré au dixième.
+    var top: [Review] {
+        reviews.filter { $0.topRank != nil }.sorted { ($0.topRank ?? 0, $0.modifiedAt) < ($1.topRank ?? 0, $1.modifiedAt) }
     }
 
     // MARK: - Modifications
@@ -131,6 +155,39 @@ final class Library {
         }
     }
 
+    /// Crée ou modifie l'avis d'un jeu. Un seul avis par jeu : celui qui existe est remplacé.
+    func save(_ review: Review) async {
+        var review = review
+        let current = reviews.first { $0.id == review.id || $0.game.id == review.game.id }
+        if let current {
+            review.id = current.id
+            review.addedAt = current.addedAt
+        }
+        review.score = min(max(review.score, 0), Review.maxScore)
+        review.modifiedAt = nextStamp(after: current?.modifiedAt)
+        await record([.saveReview(review)])
+    }
+
+    func delete(_ review: Review) async {
+        guard let current = reviews.first(where: { $0.id == review.id }) else { return }
+        await record([.deleteReview(current.id, nextStamp(after: current.modifiedAt))])
+    }
+
+    /// Range le Top dans cet ordre. Les avis absents de la liste en sortent.
+    func setTop(_ ordered: [Review]) async {
+        let ranks = Dictionary(
+            ordered.prefix(Review.topSize).enumerated().map { ($1.id, $0 + 1) }, uniquingKeysWith: { first, _ in first }
+        )
+        let changed = reviews.compactMap { review -> Change? in
+            guard review.topRank != ranks[review.id] else { return nil }
+            var review = review
+            review.topRank = ranks[review.id]
+            review.modifiedAt = nextStamp(after: review.modifiedAt)
+            return .saveReview(review)
+        }
+        if !changed.isEmpty { await record(changed) }
+    }
+
     private func record(_ changes: [Change]) async {
         changes.forEach(apply)
         // Seule la dernière version d'une ligne compte. L'ordre reste celui des gestes.
@@ -152,11 +209,20 @@ final class Library {
             items.removeAll { $0.id == id }
         case .deleteWish(let id, _):
             wishes.removeAll { $0.id == id }
+        case .saveReview(let review):
+            reviews.removeAll { $0.game.id == review.game.id && $0.id != review.id }
+            if let index = reviews.firstIndex(where: { $0.id == review.id }) {
+                reviews[index] = review
+            } else {
+                reviews.append(review)
+            }
+        case .deleteReview(let id, _):
+            reviews.removeAll { $0.id == id }
         }
     }
 
     private func persist() {
-        let snapshot = Snapshot(items: items, wishes: wishes, pending: pending, hasLoaded: hasLoaded)
+        let snapshot = Snapshot(items: items, wishes: wishes, reviews: reviews, pending: pending, hasLoaded: hasLoaded)
         if let data = try? JSONEncoder().encode(snapshot) { store.write(data, key: Self.key) }
     }
 
@@ -178,8 +244,9 @@ final class Library {
         var singles = 0
         var wasRefused = false
         while !pending.isEmpty {
-            // Les exemplaires qui se suivent partent ensemble ; le reste, un par un.
-            let run = pending.prefix(while: \.isItemSave).prefix(singles > 0 ? 1 : Self.batchSize)
+            // Les exemplaires ou les avis qui se suivent partent ensemble ; le reste, un par un.
+            let kind = pending[0].batchKind
+            let run = kind == nil ? [] : pending.prefix(while: { $0.batchKind == kind }).prefix(singles > 0 ? 1 : Self.batchSize)
             let part = run.isEmpty ? Array(pending.prefix(1)) : Array(run)
             do {
                 try await send(part)
@@ -222,6 +289,11 @@ final class Library {
             try await delete("collection", id, date)
         case .deleteWish(let id, let date):
             try await delete("wishlist", id, date)
+        case .saveReview:
+            let reviews = part.compactMap { if case .saveReview(let review) = $0 { ReviewUpload(review) } else { nil } }
+            try await api.send("POST", "reviews", body: ReviewBatch(items: reviews))
+        case .deleteReview(let id, let date):
+            try await delete("reviews", id, date)
         }
     }
 

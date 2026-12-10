@@ -181,3 +181,49 @@ def test_planning_skips_released_in_europe_cancelled_and_dlc(client):
     Game.objects.create(pk=6, name="Rumeur", game_type=0, game_status=7, hypes=50)
     release(7, 6, 130, 5)
     assert len(client.get(URL + "planning").data["to_confirm"]) == 1
+
+
+def review(game=1, pk=None, ago=0, **extra):
+    when = (timezone.now() - timedelta(minutes=ago)).isoformat()
+    return {"id": str(pk or uuid4()), "game_id": game, "score": 15, "added_at": when, "modified_at": when, **extra}
+
+
+def test_review_needs_the_game_in_the_collection(client):
+    response = client.post(URL + "reviews", {"items": [review()]}, format="json")
+    assert response.status_code == 400
+    client.post(URL + "collection", {"items": [item()]}, format="json")
+    first = review(text="Superbe", top_rank=1)
+    saved = client.post(URL + "reviews", {"items": [first]}, format="json").data
+    assert [(r["score"], r["text"], r["top_rank"], r["game"]["id"]) for r in saved] == [(15, "Superbe", 1, 1)]
+    assert len(client.get(URL + "reviews").data) == 1
+
+
+def test_review_validation(client):
+    client.post(URL + "collection", {"items": [item()]}, format="json")
+    for bad in ({"score": 21}, {"score": -1}, {"top_rank": 11}, {"top_rank": 0}):
+        assert client.post(URL + "reviews", {"items": [review(**bad)]}, format="json").status_code == 400
+
+
+def test_review_last_change_wins_and_one_per_game(client):
+    client.post(URL + "collection", {"items": [item(), item(game=2)]}, format="json")
+    pk = uuid4()
+    client.post(URL + "reviews", {"items": [review(pk=pk, score=18)]}, format="json")
+    client.post(URL + "reviews", {"items": [review(pk=pk, score=5, ago=5)]}, format="json")
+    assert [r["score"] for r in client.get(URL + "reviews").data] == [18]
+    # Autre appareil, même jeu : le plus récent remplace l'autre, l'ancien est ignoré.
+    client.post(URL + "reviews", {"items": [review(score=12, ago=10)]}, format="json")
+    assert [r["score"] for r in client.get(URL + "reviews").data] == [18]
+    client.post(URL + "reviews", {"items": [review(score=9)]}, format="json")
+    assert [r["score"] for r in client.get(URL + "reviews").data] == [9]
+    moved = client.post(URL + "reviews", {"items": [review(pk=pk, game=2)]}, format="json")
+    assert moved.status_code == 400
+
+
+def test_review_delete_and_isolation(client, other_client):
+    client.post(URL + "collection", {"items": [item()]}, format="json")
+    pk = uuid4()
+    client.post(URL + "reviews", {"items": [review(pk=pk)]}, format="json")
+    assert other_client.get(URL + "reviews").data == []
+    assert other_client.post(URL + "reviews", {"items": [review(pk=pk)]}, format="json").status_code in (400, 404)
+    assert client.delete(URL + f"reviews/{pk}").status_code == 204
+    assert client.get(URL + "reviews").data == []

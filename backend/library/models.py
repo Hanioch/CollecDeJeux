@@ -1,5 +1,7 @@
 import uuid
 
+from django.core.validators import MaxValueValidator, MinValueValidator
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -58,6 +60,26 @@ class WishlistItem(SyncedModel):
             models.UniqueConstraint(
                 fields=["user", "game", "platform"], condition=models.Q(deleted=False), name="unique_wish"
             )
+        ]
+
+
+class Review(SyncedModel):
+    """Note sur 20 d'un jeu de la collection, avec un avis libre. Un seul avis par jeu."""
+
+    MAX_SCORE = 20
+    TOP_SIZE = 10
+
+    game = models.ForeignKey("catalog.Game", on_delete=models.PROTECT, related_name="reviews")
+    score = models.PositiveSmallIntegerField(validators=[MinValueValidator(0), MaxValueValidator(MAX_SCORE)])
+    text = models.TextField(blank=True, default="")
+    # Place dans le Top, rangé à la main (1 = préféré). Nul : hors du Top.
+    top_rank = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(TOP_SIZE)]
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "game"], condition=models.Q(deleted=False), name="unique_review")
         ]
 
 
