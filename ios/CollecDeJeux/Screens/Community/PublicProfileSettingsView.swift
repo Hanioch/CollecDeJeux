@@ -9,7 +9,7 @@ struct PublicProfileSettingsView: View {
     @State private var submission = Submission()
 
     var body: some View {
-        Screen("Profil public", isPushed: true) {
+        Screen("Profil et confidentialité", isPushed: true) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     handleSection

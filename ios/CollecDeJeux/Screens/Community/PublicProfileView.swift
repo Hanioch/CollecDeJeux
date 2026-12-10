@@ -70,7 +70,7 @@ struct PublicProfileView: View {
             Button("Bloquer", role: .destructive) { Task { await block() } }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Vous ne verrez plus vos profils l'un l'autre dans l'app. Tu peux débloquer dans Réglages → Profil public.")
+            Text("Vous ne verrez plus vos profils l'un l'autre dans l'app. Tu peux débloquer dans Réglages → Profil et confidentialité.")
         }
         .alert(notice ?? "", isPresented: Binding { notice != nil } set: { if !$0 { notice = nil } }) {
             Button("OK") {}

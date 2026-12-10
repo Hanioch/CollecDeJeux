@@ -41,7 +41,7 @@ struct SettingsView: View {
                         .padding(.bottom, 16)
                         .accessibilityElement(children: .combine)
                     }
-                    link("Profil public", .publicProfile)
+                    link("Profil et confidentialité", .publicProfile)
                     link("Genres favoris", .genres)
                     link("Studios et consoles suivis", .follows)
                     link("À propos", .about)
