@@ -6,6 +6,9 @@ Le filtre sert aussi aux contenus publics (titres de tier lists, textes d'avis).
 import re
 import unicodedata
 
+from datetime import timedelta
+
+CHANGE_INTERVAL = timedelta(days=30)
 MIN_LENGTH = 3
 MAX_LENGTH = 20
 PATTERN = re.compile(r"^[a-z0-9](?:[a-z0-9_]|\.(?!\.))*[a-z0-9_]$")

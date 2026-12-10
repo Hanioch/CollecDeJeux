@@ -45,7 +45,8 @@ struct PublicProfileSettingsView: View {
         .sheet(isPresented: $editsHandle) {
             HandleForm(
                 profile: profile, title: "Changer de pseudo",
-                message: "Ton ancien lien de profil ne fonctionnera plus.", actionTitle: "Enregistrer"
+                message: "Ton ancien lien de profil ne fonctionnera plus, et tu ne pourras plus changer de pseudo pendant 30 jours.",
+                actionTitle: "Enregistrer"
             ) { editsHandle = false }
             .presentationBackground(Color.background)
             .presentationDragIndicator(.visible)
@@ -58,10 +59,16 @@ struct PublicProfileSettingsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Pseudo").textStyle(.caption, color: .textSecondary)
                 Text(profile.handle.map { "@\($0)" } ?? "Aucun").textStyle(.headline)
+                if let date = profile.handleChangeAvailableAt {
+                    Text("Modifiable à partir du \(date.formatted(.dateTime.day().month(.wide)))")
+                        .textStyle(.caption, color: .textSecondary)
+                }
             }
             .accessibilityElement(children: .combine)
             Spacer()
-            Button("Modifier") { editsHandle = true }.buttonStyle(LinkButtonStyle())
+            if profile.handleChangeAvailableAt == nil {
+                Button("Modifier") { editsHandle = true }.buttonStyle(LinkButtonStyle())
+            }
         }
     }
 

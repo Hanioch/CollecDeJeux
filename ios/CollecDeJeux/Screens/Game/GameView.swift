@@ -130,7 +130,7 @@ struct GameView: View {
     private var actions: some View {
         ActionRow {
             ToggleActionButton(
-                title: "Collection", icon: "shippingbox", tint: .collection, isOn: !library.copies(of: game).isEmpty
+                title: "Collection", icon: "books.vertical", tint: .collection, isOn: !library.copies(of: game).isEmpty
             ) {
                 if library.copies(of: game).isEmpty { sheet = .add } else { asksCollection = true }
             }

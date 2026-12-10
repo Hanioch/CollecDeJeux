@@ -15,4 +15,5 @@ class UserAdmin(admin.ModelAdmin):
     list_display = ("email", "handle", "is_active", "is_staff", "date_joined")
     search_fields = ("email", "handle")
     exclude = ("password", "apple_refresh_token")
+    readonly_fields = ("handle_changed_at",)
     inlines = [ProfileInline]

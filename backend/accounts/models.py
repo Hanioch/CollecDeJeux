@@ -27,6 +27,9 @@ class User(AbstractUser):
     # Pseudo public, unique, en minuscules. Vide pour les comptes créés avant les pseudos :
     # l'app le demande alors à la connexion.
     handle = models.CharField("pseudo", max_length=20, unique=True, null=True, blank=True)
+    # Dernier changement de pseudo par l'utilisateur. Le premier choix ne compte pas :
+    # une faute de frappe se corrige tout de suite, les changements suivants sont espacés.
+    handle_changed_at = models.DateTimeField("pseudo changé le", null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []

@@ -167,7 +167,7 @@ struct CollectionView: View {
     @ViewBuilder private func empty(_ shelf: Shelf) -> some View {
         if let platform = shelf.platforms.first(where: { $0.id == shelf.platformID }) {
             VStack(spacing: 0) {
-                EmptyState(icon: "shippingbox", title: "Rien sur \(platform.shortName)", message: "Aucun jeu de cette liste n'est sur cette console.")
+                EmptyState(icon: "books.vertical", title: "Rien sur \(platform.shortName)", message: "Aucun jeu de cette liste n'est sur cette console.")
                 Button("Toutes les consoles") { platformID = nil }
                     .font(TextStyle.button.font)
                     .foregroundStyle(Color.collection)
@@ -176,9 +176,9 @@ struct CollectionView: View {
         } else if section == .wishes {
             EmptyState(icon: "heart", title: "Aucune envie", message: "Appuie sur Envie depuis la fiche d'un jeu.")
         } else if library.items.isEmpty {
-            EmptyState(icon: "shippingbox", title: "Ta collection est vide", message: "Ajoute un jeu depuis la recherche.")
+            EmptyState(icon: "books.vertical", title: "Ta collection est vide", message: "Ajoute un jeu depuis la recherche.")
         } else {
-            EmptyState(icon: "shippingbox", title: "Aucun jeu ici", message: "Change le statut d'un jeu depuis sa fiche.")
+            EmptyState(icon: "books.vertical", title: "Aucun jeu ici", message: "Change le statut d'un jeu depuis sa fiche.")
         }
     }
 }

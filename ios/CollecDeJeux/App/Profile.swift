@@ -7,6 +7,7 @@ final class Profile {
     private nonisolated struct Answer: Decodable, Sendable {
         let email: String
         let handle: String?
+        let handleChangeAvailableAt: Date?
         let favoriteGenreIds: [Int]
         let isPublic: Bool?
         let showReviews: Bool?
@@ -37,6 +38,8 @@ final class Profile {
     private(set) var email = ""
     /// Nil tant qu'aucun pseudo n'est choisi, ou après un retrait par la modération.
     private(set) var handle: String?
+    /// Nil quand le pseudo peut être changé tout de suite (un changement tous les 30 jours).
+    private(set) var handleChangeAvailableAt: Date?
     private(set) var genreIDs: Set<Int> = []
     private(set) var visibility = Visibility()
     private(set) var rulesAccepted = false
@@ -81,6 +84,7 @@ final class Profile {
     private func apply(_ answer: Answer) {
         email = answer.email
         handle = answer.handle
+        handleChangeAvailableAt = answer.handleChangeAvailableAt.flatMap { $0 > .now ? $0 : nil }
         genreIDs = Set(answer.favoriteGenreIds)
         visibility = Visibility(
             isPublic: answer.isPublic ?? false,

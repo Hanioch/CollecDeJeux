@@ -2,7 +2,7 @@ import Network
 import SwiftUI
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case news, collection, planning, search, reviews
+    case news, planning, collection, search, reviews
 
     var id: Self { self }
 
@@ -20,7 +20,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .search: "magnifyingglass"
         case .news: "gamecontroller"
-        case .collection: "shippingbox"
+        case .collection: "books.vertical.fill"
         case .planning: "calendar"
         case .reviews: "star"
         }
@@ -137,15 +137,32 @@ struct TabBar: View {
             ForEach(AppTab.allCases) { tab in
                 Button { selection = tab } label: {
                     VStack(spacing: 4) {
-                        Image(systemName: tab.icon)
-                            .font(.system(size: 20, weight: .medium))
-                            .frame(height: 24)
+                        if tab == .collection {
+                            // L'onglet principal, au centre : un rond plein qui dépasse de la barre.
+                            Image(systemName: tab.icon)
+                                .font(.system(size: 26, weight: .semibold))
+                                .foregroundStyle(Color.onAccent)
+                                .frame(width: 60, height: 60)
+                                .background(Color.collection, in: .circle)
+                                .overlay {
+                                    Circle().strokeBorder(Color.tabBar, lineWidth: 4)
+                                }
+                                .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
+                                .scaleEffect(selection == tab ? 1 : 0.92)
+                                .frame(height: 24)
+                                .offset(y: -14)
+                        } else {
+                            Image(systemName: tab.icon)
+                                .font(.system(size: 20, weight: .medium))
+                                .frame(height: 24)
+                        }
                         // Taille fixe, comme la barre système : l'appui long l'affiche en grand.
                         Text(tab.title).font(.custom("Manrope-SemiBold", fixedSize: 11))
                     }
                     .foregroundStyle(selection == tab ? Color.collection : .textSecondary)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .contentShape(.rect)
+                    .animation(.snappy(duration: 0.2), value: selection)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tab.title)

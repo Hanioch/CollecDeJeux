@@ -169,3 +169,20 @@ def test_app_site_association(client, settings):
     settings.APPLE_TEAM_ID, settings.APPLE_BUNDLE_ID = "TEAM", "be.example.app"
     data = client.get("/.well-known/apple-app-site-association").json()
     assert data["applinks"]["details"][0]["appIDs"] == ["TEAM.be.example.app"]
+
+
+def test_handle_can_change_once_every_30_days(client, user):
+    from datetime import timedelta
+    from unittest import mock
+
+    assert client.patch(URL + "me", {"handle": "sol"}, format="json").data["handle_change_available_at"] is None
+    # Le premier changement après le choix est libre (faute de frappe).
+    data = client.patch(URL + "me", {"handle": "soleil"}, format="json").data
+    assert data["handle"] == "soleil" and data["handle_change_available_at"]
+    refused = client.patch(URL + "me", {"handle": "lune"}, format="json")
+    assert refused.status_code == 400 and "Prochain changement" in refused.data["handle"][0]
+    # Renvoyer le même pseudo avec d'autres réglages reste possible.
+    assert client.patch(URL + "me", {"handle": "soleil", "show_collection": True}, format="json").status_code == 200
+    later = timezone.now() + timedelta(days=31)
+    with mock.patch("django.utils.timezone.now", return_value=later):
+        assert client.patch(URL + "me", {"handle": "lune"}, format="json").data["handle"] == "lune"

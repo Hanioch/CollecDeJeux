@@ -225,7 +225,7 @@ struct PublicProfileView: View {
 
     @ViewBuilder private func collection(_ items: [PublicProfile.Item]) -> some View {
         if items.isEmpty {
-            EmptyState(icon: "shippingbox", title: "Collection vide", message: "@\(handle) n'a pas encore ajouté de jeu.")
+            EmptyState(icon: "books.vertical", title: "Collection vide", message: "@\(handle) n'a pas encore ajouté de jeu.")
         } else {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 12)], alignment: .leading, spacing: 14) {
                 ForEach(items, id: \.self) { item in

@@ -108,7 +108,7 @@ struct CatalogView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     GameRow(game: game)
                     if !copies.isEmpty {
-                        Label("Dans ta collection : \(platformNames(copies))", systemImage: "shippingbox.fill")
+                        Label("Dans ta collection : \(platformNames(copies))", systemImage: "books.vertical.fill")
                             .textStyle(.caption, color: .collection)
                     }
                 }

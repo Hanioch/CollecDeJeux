@@ -99,17 +99,30 @@ class MeSerializer(serializers.ModelSerializer):
         source="favorite_genres", many=True, queryset=Genre.objects.all()
     )
     rules_accepted = serializers.SerializerMethodField()
+    # Nil quand le pseudo peut être changé tout de suite.
+    handle_change_available_at = serializers.SerializerMethodField()
 
     class Meta:
         model = UserProfile
         fields = [
-            "email", "handle", "favorite_genre_ids", "is_public", "show_reviews", "show_tier_lists",
+            "email", "handle", "handle_change_available_at", "favorite_genre_ids", "is_public", "show_reviews", "show_tier_lists",
             "show_collection", "rules_accepted", "public_suspended",
         ]
         read_only_fields = ["public_suspended"]
 
     def get_rules_accepted(self, profile):
         return profile.rules_accepted_at is not None
+
+    @staticmethod
+    def next_handle_change(user):
+        if not user.handle or not user.handle_changed_at:
+            return None
+        available = user.handle_changed_at + handles.CHANGE_INTERVAL
+        return available if available > timezone.now() else None
+
+    def get_handle_change_available_at(self, profile):
+        available = self.next_handle_change(profile.user)
+        return available and serializers.DateTimeField().to_representation(available)
 
     def to_internal_value(self, data):
         values = super().to_internal_value(data)
@@ -120,6 +133,12 @@ class MeSerializer(serializers.ModelSerializer):
                 values["handle"] = field.run_validation(data["handle"])
             except serializers.ValidationError as error:
                 raise serializers.ValidationError({"handle": error.detail}) from error
+            user = self.instance.user
+            if values["handle"] != user.handle and (available := self.next_handle_change(user)):
+                day = timezone.localtime(available).strftime("%d/%m/%Y")
+                raise serializers.ValidationError(
+                    {"handle": [f"Tu as déjà changé de pseudo récemment. Prochain changement possible le {day}."]}
+                )
         # Rendre son profil public vaut acceptation des règles de la communauté, affichées juste avant.
         if data.get("accept_rules") is True:
             values["accept_rules"] = True
@@ -139,9 +158,13 @@ class MeSerializer(serializers.ModelSerializer):
         return data
 
     def update(self, profile, data):
-        if handle := data.pop("handle", None):
-            profile.user.handle = handle
-            profile.user.save(update_fields=["handle"])
+        handle = data.pop("handle", None)
+        if handle and handle != profile.user.handle:
+            user = profile.user
+            if user.handle:
+                user.handle_changed_at = timezone.now()
+            user.handle = handle
+            user.save(update_fields=["handle", "handle_changed_at"])
         if data.pop("accept_rules", False) and not profile.rules_accepted_at:
             profile.rules_accepted_at = timezone.now()
         return super().update(profile, data)

@@ -25,7 +25,7 @@ struct GalleryView: View {
                     Text("Texte secondaire").textStyle(.caption, color: .textSecondary)
                     HStack { Pill(text: "Aventure"); Pill(text: "Jeu de rôle") }
                     ActionRow {
-                        ToggleActionButton(title: "Collection", icon: "shippingbox", tint: .collection, isOn: owned) {
+                        ToggleActionButton(title: "Collection", icon: "books.vertical", tint: .collection, isOn: owned) {
                             owned.toggle()
                         }
                         ToggleActionButton(title: "Envie", icon: "heart", tint: .wish, isOn: wished) {
