@@ -1,17 +1,30 @@
 import SwiftUI
 
-/// Mes notes : le Top rangé à la main, puis tous les jeux notés, du mieux noté au moins bien.
+/// Mes notes (le Top rangé à la main, puis tous les jeux notés) et mes tier lists.
 struct ReviewsView: View {
+    private enum Mode: String, CaseIterable {
+        case notes = "Notes", tierLists = "Tier lists"
+    }
+
     let api: APIClient
     @Environment(Library.self) private var library
+    @SceneStorage("reviewsMode") private var mode = Mode.notes
     @State private var editsTop = false
+    @State private var openedTierList: TierListRoute?
 
     var body: some View {
         Screen("Mes avis") {
-            content
+            SegmentedChoice(options: Mode.allCases.map { ($0, $0.rawValue) }, selection: $mode)
+        } content: {
+            switch mode {
+            case .notes: content
+            case .tierLists: TierListsSection(opened: $openedTierList)
+            }
         }
         .task { if !library.hasLoaded { await library.load() } }
         .gameDestinations(api: api)
+        .navigationDestination(for: TierListRoute.self) { TierListView(id: $0.id) }
+        .navigationDestination(item: $openedTierList) { TierListView(id: $0.id) }
         .sheet(isPresented: $editsTop) { TopEditor(top: library.top) }
     }
 

@@ -83,6 +83,21 @@ class Review(SyncedModel):
         ]
 
 
+class TierList(SyncedModel):
+    """Tier list de jeux choisis dans la collection : cinq rangs, de S à D, renommables.
+
+    `tiers` : [{"name": "S", "game_ids": [12, 7]}, ...], toujours cinq rangs, du meilleur au moins bon.
+    `unranked_ids` : jeux choisis pour la liste mais pas encore placés dans un rang.
+    """
+
+    TIER_COUNT = 5
+    DEFAULT_NAMES = ["S", "A", "B", "C", "D"]
+
+    title = models.CharField(max_length=100)
+    tiers = models.JSONField(default=list)
+    unranked_ids = models.JSONField(default=list)
+
+
 class FollowedCompany(OwnedModel):
     company = models.ForeignKey("catalog.Company", on_delete=models.PROTECT, related_name="followers")
 

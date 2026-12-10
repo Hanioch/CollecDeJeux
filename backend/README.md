@@ -30,11 +30,12 @@ En-tête `Authorization: Bearer <access>`, sauf pour les routes `auth/`.
 | `GET POST collection`, `DELETE collection/{uuid}` | exemplaires |
 | `GET POST wishlist`, `DELETE wishlist/{uuid}` | envies |
 | `GET POST reviews`, `DELETE reviews/{uuid}` | avis : note sur 20, texte, place dans le Top (1 à 10) |
+| `GET POST tierlists`, `DELETE tierlists/{uuid}` | tier lists : titre, cinq rangs `{name, game_ids}` et `unranked_ids`, jeux choisis dans la collection |
 | `GET follows`, `PUT DELETE follows/companies/{id}`, `follows/platforms/{id}` | suivis |
 | `GET planning`, `stats` | sorties à venir, statistiques |
 
 - Listes paginées : `page` en entrée, `next_page` en sortie (nul à la fin).
-- `POST collection`, `wishlist` et `reviews` prennent `{"items": [...]}`, avec des UUID créés par le client.
+- `POST collection`, `wishlist`, `reviews` et `tierlists` prennent `{"items": [...]}`, avec des UUID créés par le client.
   Le lot est rejouable ; `modified_at` le plus récent l'emporte. Une ligne refusée (supprimée
   depuis, ou envie en double) est absente de la réponse : le client la retire.
 - Filtres, tris et marquage « déjà possédé » se font dans l'app, qui a toute la collection hors ligne.

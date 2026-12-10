@@ -11,12 +11,14 @@ from catalog.serializers import CompanySerializer, GameSerializer, PlatformSeria
 from catalog.upcoming import sync_if_needed
 
 from . import services
-from .models import CollectionItem, FollowedCompany, FollowedPlatform, Review, WishlistItem
+from .models import CollectionItem, FollowedCompany, FollowedPlatform, Review, TierList, WishlistItem
 from .serializers import (
     CollectionInput,
     CollectionItemSerializer,
     ReviewInput,
     ReviewSerializer,
+    TierListInput,
+    TierListSerializer,
     WishInput,
     WishlistItemSerializer,
 )
@@ -33,7 +35,7 @@ class ItemsView(APIView):
     model = input_class = output_class = None
 
     def get(self, request):
-        return Response(self.output_class(services.live(self.model, request.user), many=True).data)
+        return self.output(services.live(self.model, request.user))
 
     def post(self, request):
         items = request.data.get("items") if isinstance(request.data, dict) else None
@@ -44,7 +46,10 @@ class ItemsView(APIView):
         self.save(request.user, data.validated_data)
         # Les lignes perdantes (supprimées ou en double) sont absentes de la réponse.
         saved = services.live(self.model, request.user).filter(pk__in=[e["id"] for e in data.validated_data])
-        return Response(self.output_class(saved, many=True).data)
+        return self.output(saved)
+
+    def output(self, rows):
+        return Response(self.output_class(rows, many=True).data)
 
     def save(self, user, entries):
         services.upsert(self.model, user, entries)
@@ -87,6 +92,21 @@ class ReviewsView(ItemsView):
 
 class ReviewView(ItemView):
     model = Review
+
+
+class TierListsView(ItemsView):
+    model, input_class, output_class = TierList, TierListInput, TierListSerializer
+
+    def save(self, user, entries):
+        services.upsert_tier_lists(user, entries)
+
+    def output(self, rows):
+        rows = list(rows)
+        return Response(TierListSerializer(rows, many=True, context=TierListSerializer.context_for(rows)).data)
+
+
+class TierListView(ItemView):
+    model = TierList
 
 
 class StatsView(APIView):

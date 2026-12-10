@@ -1,4 +1,4 @@
-"""Collection, envies et avis : écritures idempotentes, la modification la plus récente l'emporte."""
+"""Collection, envies, avis et tier lists : écritures idempotentes, la modification la plus récente l'emporte."""
 
 from collections import defaultdict
 
@@ -13,7 +13,7 @@ from catalog.models import Game, Platform, ReleaseDate
 from catalog.translations import GENRES_FR
 from catalog.upcoming import OPEN_MIN_HYPES, OPEN_PLATFORMS, UNDATED_MIN_HYPES, upcoming_releases
 
-from .models import CollectionItem, Review, WishlistItem
+from .models import CollectionItem, Review, TierList, WishlistItem
 
 
 def upsert(model, user, entries):
@@ -106,6 +106,33 @@ def _upsert_review(user, entry):
     Review.objects.update_or_create(pk=pk, defaults={**values, "user": user})
 
 
+def upsert_tier_lists(user, entries):
+    """Comme `upsert`. Un jeu qui n'est plus dans la collection sort de la liste."""
+    with transaction.atomic():
+        _lock(user)
+        owned = set(CollectionItem.objects.filter(user=user, deleted=False).values_list("game_id", flat=True))
+        for entry in entries:
+            now = timezone.now()
+            values = {
+                **entry,
+                "added_at": min(entry["added_at"], now),
+                "modified_at": min(entry["modified_at"], now),
+                "tiers": [
+                    {"name": tier["name"], "game_ids": [pk for pk in tier["game_ids"] if pk in owned]}
+                    for tier in entry["tiers"]
+                ],
+                "unranked_ids": [pk for pk in entry["unranked_ids"] if pk in owned],
+                "deleted": False,
+            }
+            pk = values.pop("id")
+            current = TierList.objects.filter(pk=pk).first()
+            if current and current.user_id != user.pk:
+                raise NotFound()
+            if current and current.modified_at >= values["modified_at"]:
+                continue
+            TierList.objects.update_or_create(pk=pk, defaults={**values, "user": user})
+
+
 def delete(model, user, pk, modified_at):
     modified_at = min(modified_at, timezone.now())
     with transaction.atomic():
@@ -116,7 +143,10 @@ def delete(model, user, pk, modified_at):
 
 
 def live(model, user):
-    items = model.objects.filter(user=user, deleted=False).select_related("game")
+    items = model.objects.filter(user=user, deleted=False)
+    if model is TierList:
+        return items.order_by("-added_at", "pk")
+    items = items.select_related("game")
     if model is not Review:
         items = items.select_related("platform")
     return items.prefetch_related("game__platforms").order_by("-added_at", "pk")

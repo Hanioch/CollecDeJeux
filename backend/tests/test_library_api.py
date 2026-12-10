@@ -227,3 +227,50 @@ def test_review_delete_and_isolation(client, other_client):
     assert other_client.post(URL + "reviews", {"items": [review(pk=pk)]}, format="json").status_code in (400, 404)
     assert client.delete(URL + f"reviews/{pk}").status_code == 204
     assert client.get(URL + "reviews").data == []
+
+
+def tier_list(pk=None, ago=0, tiers=None, unranked=(), **extra):
+    when = (timezone.now() - timedelta(minutes=ago)).isoformat()
+    names = ["S", "A", "B", "C", "D"]
+    tiers = tiers or [[] for _ in names]
+    return {
+        "id": str(pk or uuid4()),
+        "title": "Mes RPG",
+        "tiers": [{"name": n, "game_ids": ids} for n, ids in zip(names, tiers)],
+        "unranked_ids": list(unranked),
+        "added_at": when,
+        "modified_at": when,
+        **extra,
+    }
+
+
+def test_tier_list_keeps_only_owned_games(client):
+    client.post(URL + "collection", {"items": [item(), item(game=2)]}, format="json")
+    entry = tier_list(tiers=[[1], [3], [], [], []], unranked=[2, 4])
+    saved = client.post(URL + "tierlists", {"items": [entry]}, format="json").data
+    assert saved[0]["title"] == "Mes RPG"
+    assert [[g["id"] for g in t["games"]] for t in saved[0]["tiers"]] == [[1], [], [], [], []]
+    assert [g["id"] for g in saved[0]["unranked"]] == [2]
+    assert [t["name"] for t in client.get(URL + "tierlists").data[0]["tiers"]] == ["S", "A", "B", "C", "D"]
+
+
+def test_tier_list_validation(client):
+    bad = [
+        tier_list(tiers=[[1], [1], [], [], []]),
+        tier_list(tiers=[[1], [], [], [], []], unranked=[1]),
+        {**tier_list(), "tiers": tier_list()["tiers"][:4]},
+        tier_list(title=""),
+    ]
+    for entry in bad:
+        assert client.post(URL + "tierlists", {"items": [entry]}, format="json").status_code == 400
+
+
+def test_tier_list_last_change_wins_and_delete(client, other_client):
+    pk = uuid4()
+    client.post(URL + "tierlists", {"items": [tier_list(pk=pk, title="Nouveau")]}, format="json")
+    client.post(URL + "tierlists", {"items": [tier_list(pk=pk, title="Ancien", ago=5)]}, format="json")
+    assert [t["title"] for t in client.get(URL + "tierlists").data] == ["Nouveau"]
+    assert other_client.get(URL + "tierlists").data == []
+    assert other_client.post(URL + "tierlists", {"items": [tier_list(pk=pk)]}, format="json").status_code == 404
+    assert client.delete(URL + f"tierlists/{pk}").status_code == 204
+    assert client.get(URL + "tierlists").data == []

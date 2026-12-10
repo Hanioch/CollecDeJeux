@@ -139,6 +139,7 @@ extension APIClientTests {
         let library = Library(api: client { request in
             let path = request.url!.path()
             if path.hasSuffix("reviews") { return (200, "[\(review)]") }
+            if path.hasSuffix("tierlists") { return (200, "[]") }
             return (200, path.hasSuffix("wishlist") ? "[\(item)}]" : #"[\#(item),"format":"digital","edition":"Gold","status":"en_cours"}]"#)
         })
         await library.load()

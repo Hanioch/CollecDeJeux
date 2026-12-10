@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import CollectionItem, FollowedCompany, FollowedPlatform, Review, WishlistItem
+from .models import CollectionItem, FollowedCompany, FollowedPlatform, Review, TierList, WishlistItem
 
 
 @admin.register(CollectionItem)
@@ -10,4 +10,4 @@ class CollectionItemAdmin(admin.ModelAdmin):
     raw_id_fields = ("game", "user")
 
 
-admin.site.register([WishlistItem, Review, FollowedCompany, FollowedPlatform])
+admin.site.register([WishlistItem, Review, TierList, FollowedCompany, FollowedPlatform])

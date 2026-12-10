@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Collection, envies et avis. Chaque modification s'affiche et s'enregistre sur l'iPhone tout de suite,
+/// Collection, envies, avis et tier lists. Chaque modification s'affiche et s'enregistre sur l'iPhone tout de suite,
 /// puis part au serveur dès que possible. Le serveur garde la plus récente.
 @Observable
 final class Library {
@@ -13,13 +13,16 @@ final class Library {
         case deleteWish(UUID, Date)
         case saveReview(Review)
         case deleteReview(UUID, Date)
+        case saveTierList(TierList)
+        case deleteTierList(UUID, Date)
 
         var id: UUID {
             switch self {
             case .saveItem(let item): item.id
             case .saveWish(let wish): wish.id
             case .saveReview(let review): review.id
-            case .deleteItem(let id, _), .deleteWish(let id, _), .deleteReview(let id, _): id
+            case .saveTierList(let list): list.id
+            case .deleteItem(let id, _), .deleteWish(let id, _), .deleteReview(let id, _), .deleteTierList(let id, _): id
             }
         }
 
@@ -28,6 +31,7 @@ final class Library {
             switch self {
             case .saveItem: "collection"
             case .saveReview: "reviews"
+            case .saveTierList: "tierlists"
             default: nil
             }
         }
@@ -38,6 +42,7 @@ final class Library {
         var wishes: [WishlistItem]
         /// Absent des sauvegardes d'avant les avis.
         var reviews: [Review]?
+        var tierLists: [TierList]?
         var pending: [Change]
         var hasLoaded: Bool
     }
@@ -45,6 +50,7 @@ final class Library {
     private(set) var items: [CollectionItem] = []
     private(set) var wishes: [WishlistItem] = []
     private(set) var reviews: [Review] = []
+    private(set) var tierLists: [TierList] = []
     private(set) var pending: [Change] = []
     private(set) var hasLoaded = false
     /// Échec du premier chargement, affiché à la place de la collection.
@@ -73,6 +79,7 @@ final class Library {
         if let data = store.data(Self.key), let saved = try? JSONDecoder().decode(Snapshot.self, from: data) {
             (items, wishes, pending, hasLoaded) = (saved.items, saved.wishes, saved.pending, saved.hasLoaded)
             reviews = saved.reviews ?? []
+            tierLists = saved.tierLists ?? []
         }
     }
 
@@ -85,15 +92,16 @@ final class Library {
         await sync()
         do {
             var before: Int
-            var server: (items: [CollectionItem], wishes: [WishlistItem], reviews: [Review])
+            var server: (items: [CollectionItem], wishes: [WishlistItem], reviews: [Review], tierLists: [TierList])
             repeat {
                 before = confirmed
                 async let items: [CollectionItem] = api.get("collection")
                 async let wishes: [WishlistItem] = api.get("wishlist")
                 async let reviews: [Review] = api.get("reviews")
-                server = try await (items, wishes, reviews)
+                async let tierLists: [TierList] = api.get("tierlists")
+                server = try await (items, wishes, reviews, tierLists)
             } while before != confirmed
-            (items, wishes, reviews) = server
+            (items, wishes, reviews, tierLists) = server
             pending.forEach(apply)
             hasLoaded = true
             isOffline = false
@@ -188,6 +196,31 @@ final class Library {
         if !changed.isEmpty { await record(changed) }
     }
 
+    /// Jeux de la collection, un par jeu, dans l'ordre d'ajout.
+    var ownedGames: [Game] {
+        var seen = Set<Int>()
+        return items.sorted { $0.addedAt < $1.addedAt }.map(\.game).filter { seen.insert($0.id).inserted }
+    }
+
+    /// La liste telle qu'affichée : sans les jeux sortis de la collection depuis.
+    func tierList(_ id: UUID) -> TierList? {
+        tierLists.first { $0.id == id }?.keeping(Set(items.map(\.game.id)))
+    }
+
+    func save(_ list: TierList) async {
+        var list = list
+        let current = tierLists.first { $0.id == list.id }
+        if let current { list.addedAt = current.addedAt }
+        list.title = String(list.title.prefix(TierList.maxTitleLength))
+        list.modifiedAt = nextStamp(after: current?.modifiedAt)
+        await record([.saveTierList(list)])
+    }
+
+    func delete(_ list: TierList) async {
+        guard let current = tierLists.first(where: { $0.id == list.id }) else { return }
+        await record([.deleteTierList(current.id, nextStamp(after: current.modifiedAt))])
+    }
+
     private func record(_ changes: [Change]) async {
         changes.forEach(apply)
         // Seule la dernière version d'une ligne compte. L'ordre reste celui des gestes.
@@ -218,11 +251,21 @@ final class Library {
             }
         case .deleteReview(let id, _):
             reviews.removeAll { $0.id == id }
+        case .saveTierList(let list):
+            if let index = tierLists.firstIndex(where: { $0.id == list.id }) {
+                tierLists[index] = list
+            } else {
+                tierLists.insert(list, at: 0)
+            }
+        case .deleteTierList(let id, _):
+            tierLists.removeAll { $0.id == id }
         }
     }
 
     private func persist() {
-        let snapshot = Snapshot(items: items, wishes: wishes, reviews: reviews, pending: pending, hasLoaded: hasLoaded)
+        let snapshot = Snapshot(
+            items: items, wishes: wishes, reviews: reviews, tierLists: tierLists, pending: pending, hasLoaded: hasLoaded
+        )
         if let data = try? JSONEncoder().encode(snapshot) { store.write(data, key: Self.key) }
     }
 
@@ -294,6 +337,11 @@ final class Library {
             try await api.send("POST", "reviews", body: ReviewBatch(items: reviews))
         case .deleteReview(let id, let date):
             try await delete("reviews", id, date)
+        case .saveTierList:
+            let lists = part.compactMap { if case .saveTierList(let list) = $0 { TierListUpload(list) } else { nil } }
+            try await api.send("POST", "tierlists", body: TierListBatch(items: lists))
+        case .deleteTierList(let id, let date):
+            try await delete("tierlists", id, date)
         }
     }
 
