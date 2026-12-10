@@ -7,6 +7,7 @@ struct BoxView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(OfflineStore.self) private var store
+    @Environment(Library.self) private var library
     @State private var model: BoxModel
     @State private var faces: BoxFaces
     @State private var synopsis = Synopsis()
@@ -48,7 +49,14 @@ struct BoxView: View {
             if box.copy == nil {
                 Button("Ajouter à ma collection") { isAdding = true }.buttonStyle(FilledButtonStyle())
                 Button(toggleLabel, action: toggle).buttonStyle(LinkButtonStyle())
-            } else {
+            } else if let copy = box.copy {
+                SegmentedChoice(
+                    options: GameStatus.allCases.map { ($0, $0.gameLabel) },
+                    selection: Binding { copy.status } set: { setStatus($0, of: copy) }
+                )
+                .padding(4)
+                .background(Color.surface, in: .rect(cornerRadius: Radius.card))
+                .padding(.bottom, 10)
                 Button(toggleLabel, action: toggle).buttonStyle(FilledButtonStyle())
             }
         }
@@ -81,6 +89,16 @@ struct BoxView: View {
             faces.synopsis = text
             model.print(faces)
         }
+    }
+
+    /// L'état change tout de suite sur la boîte (le livret l'affiche) et dans la collection.
+    private func setStatus(_ status: GameStatus, of copy: CollectionItem) {
+        guard status != copy.status else { return }
+        var changed = copy
+        changed.status = status
+        faces.box.copy = changed
+        model.print(faces)
+        Task { await library.save(changed) }
     }
 
     private var toggleLabel: String { isOpen ? "Fermer la boîte" : "Ouvrir la boîte" }
