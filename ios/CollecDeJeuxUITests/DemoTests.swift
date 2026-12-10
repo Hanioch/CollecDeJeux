@@ -641,9 +641,12 @@ final class DemoTests: XCTestCase {
             app.buttons["Me connecter"].tap()
         }
 
+        // L'app s'ouvre sur les Nouveautés : la recherche est le quatrième onglet.
+        XCTAssert(app.buttons["Recherche"].firstMatch.waitForExistence(timeout: 10))
+        closePasswordSheet()
+        app.buttons["Recherche"].firstMatch.tap()
         let field = app.textFields["Titre d'un jeu"]
         XCTAssert(field.waitForExistence(timeout: 10))
-        closePasswordSheet()
         return field
     }
 

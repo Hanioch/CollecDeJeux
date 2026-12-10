@@ -189,14 +189,27 @@ def _ranked_search(text):
     return ids
 
 
-def genre_games(genre_id, page):
+def _popular(field, pk, page):
+    """Jeux les plus notés d'un genre, d'un thème ou d'une plateforme."""
     return _page(
-        f"where genres = ({int(genre_id)}) & {PLAYABLE} & game_type = {_ids(MAIN_TYPES)}"
+        f"where {field} = ({int(pk)}) & {PLAYABLE} & game_type = {_ids(MAIN_TYPES)}"
         " & total_rating_count != null; sort total_rating_count desc;",
         page,
         24 * HOUR,
         adult=False,
     )
+
+
+def genre_games(genre_id, page):
+    return _popular("genres", genre_id, page)
+
+
+def theme_games(theme_id, page):
+    return _popular("themes", theme_id, page)
+
+
+def platform_games(platform_id, page):
+    return _popular("platforms", platform_id, page)
 
 
 def news(genre_ids, platform_id, upcoming, page):

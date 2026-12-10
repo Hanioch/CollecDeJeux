@@ -23,7 +23,7 @@ En-tête `Authorization: Bearer <access>`, sauf pour les routes `auth/`.
 | `POST auth/refresh`, `auth/logout` | `refresh` |
 | `POST auth/password-reset`, `auth/password-reset/confirm` | code à 8 chiffres par e-mail |
 | `GET PATCH DELETE me` | profil, genres favoris, suppression du compte |
-| `GET genres`, `genres/{id}/games`, `platforms` | références |
+| `GET genres`, `genres/{id}/games`, `themes/{id}/games`, `platforms`, `platforms/{id}/games` | références, jeux les plus notés |
 | `GET search/games?q=`, `search/companies?q=` | recherche |
 | `GET games/{id}`, `companies/{id}`, `franchises/{id}` | fiches |
 | `GET news?period=recent\|upcoming&platform=` | nouveautés des genres favoris |

@@ -2,7 +2,7 @@ import Network
 import SwiftUI
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case search, news, collection, planning
+    case news, collection, planning, search, reviews
 
     var id: Self { self }
 
@@ -12,6 +12,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .news: "Nouveautés"
         case .collection: "Collection"
         case .planning: "Planning"
+        case .reviews: "Mes avis"
         }
     }
 
@@ -21,14 +22,15 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .news: "gamecontroller"
         case .collection: "shippingbox"
         case .planning: "calendar"
+        case .reviews: "star"
         }
     }
 }
 
-/// Quatre onglets, chacun avec son historique. La barre système est remplacée :
+/// Cinq onglets, chacun avec son historique. La barre système est remplacée :
 /// son effet de verre (iOS 26 et plus) sort de la direction visuelle.
 struct MainTabs: View {
-    @State private var selection: AppTab = .search
+    @State private var selection: AppTab = .news
     @State private var library: Library
     @State private var follows: Follows
     @State private var profile: Profile
@@ -84,6 +86,7 @@ struct MainTabs: View {
         case .collection: CollectionView(api: api)
         case .planning: PlanningView(api: api)
         case .news: NewsView(api: api)
+        case .reviews: ReviewsView(api: api)
         }
     }
 }

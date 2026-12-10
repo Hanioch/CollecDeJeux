@@ -7,6 +7,7 @@ from . import lists
 from .models import Franchise, Genre, Platform
 from .serializers import CompanySerializer, GameDetailSerializer, GameSerializer, NewsGameSerializer, PlatformSerializer, translated
 from .services import get_game
+from .translations import THEMES_FR
 
 
 def integer(request, name, default=None, maximum=2**31 - 1):
@@ -52,6 +53,19 @@ class GenreGamesView(APIView):
     def get(self, request, pk):
         get_object_or_404(Genre, pk=pk)
         return paged(lists.genre_games(pk, page_number(request)))
+
+
+class ThemeGamesView(APIView):
+    def get(self, request, pk):
+        # Thème sans traduction : jamais affiché dans l'app.
+        if pk not in THEMES_FR:
+            raise NotFound("Thème introuvable.")
+        return paged(lists.theme_games(pk, page_number(request)))
+
+
+class PlatformGamesView(APIView):
+    def get(self, request, pk):
+        return paged(lists.platform_games(pk, page_number(request)))
 
 
 class GameView(APIView):

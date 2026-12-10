@@ -192,6 +192,15 @@ def test_genre_games(client, fake):
     assert client.get(URL + "genres/99/games").status_code == 404
 
 
+def test_theme_and_platform_games(client, fake):
+    fake.answers["games"] = [row(1)]
+    assert [g["id"] for g in client.get(URL + "themes/1/games").data["results"]] == [1]
+    assert "themes = (1)" in fake.calls[0][1]
+    assert client.get(URL + "themes/99/games").status_code == 404
+    assert [g["id"] for g in client.get(URL + "platforms/508/games").data["results"]] == [1]
+    assert "platforms = (508)" in fake.calls[1][1]
+
+
 def test_unknown_company_is_fetched_before_being_followed(client, fake):
     fake.answers["companies"] = [{"id": 7, "name": "Studio"}]
     assert client.put(URL + "follows/companies/7").status_code < 300

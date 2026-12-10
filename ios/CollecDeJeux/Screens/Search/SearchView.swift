@@ -2,11 +2,13 @@ import SwiftUI
 
 struct SearchView: View {
     @State private var model: SearchModel
+    @State private var discover: DiscoverModel
     private let api: APIClient
 
     init(api: APIClient) {
         self.api = api
         _model = State(initialValue: SearchModel(api: api))
+        _discover = State(initialValue: DiscoverModel(api: api))
     }
 
     var body: some View {
@@ -19,6 +21,7 @@ struct SearchView: View {
         .task(id: model.trigger) { await model.search() }
         .gameDestinations(api: api)
         .navigationDestination(for: Tag.self) { GenreGamesView(genre: $0, api: api) }
+        .navigationDestination(for: DiscoverRow.self) { DiscoverRowView(row: $0, api: api) }
     }
 
     private var prompt: String {
@@ -33,7 +36,7 @@ struct SearchView: View {
         switch model.mode {
         case .games:
             if model.query.isEmpty {
-                hint("Trouve un jeu", "Tape son titre, même incomplet.")
+                DiscoverView(model: discover)
             } else {
                 GameList(pager: model.pager, emptyTitle: "Aucun jeu trouvé", emptyMessage: "Vérifie l'orthographe ou essaie un mot du titre.")
             }
