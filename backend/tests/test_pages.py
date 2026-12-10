@@ -1,6 +1,6 @@
 import pytest
 
-PAGES = ["/", "/confidentialite", "/assistance", "/suppression-du-compte"]
+PAGES = ["/", "/confidentialite", "/assistance", "/suppression-du-compte", "/regles"]
 
 
 @pytest.mark.parametrize("path", PAGES)

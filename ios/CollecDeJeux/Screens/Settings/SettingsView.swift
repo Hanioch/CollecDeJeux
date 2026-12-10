@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Pages accessibles depuis tous les onglets.
-enum AppRoute: Hashable { case settings, genres, follows, about, fontLicense }
+enum AppRoute: Hashable { case settings, genres, follows, about, fontLicense, publicProfile, blocked, user(String) }
 
 extension AppRoute {
     @ViewBuilder func destination(api: APIClient) -> some View {
@@ -11,6 +11,9 @@ extension AppRoute {
         case .follows: FollowsView(api: api)
         case .about: AboutView()
         case .fontLicense: FontLicenseView()
+        case .publicProfile: PublicProfileSettingsView()
+        case .blocked: BlockedAccountsView()
+        case .user(let handle): PublicProfileView(handle: handle)
         }
     }
 }
@@ -31,10 +34,14 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Compte").textStyle(.caption, color: .textSecondary)
                             Text(profile.email).textStyle(.headline)
+                            if let handle = profile.handle {
+                                Text("@\(handle)").textStyle(.body, color: .textSecondary)
+                            }
                         }
                         .padding(.bottom, 16)
                         .accessibilityElement(children: .combine)
                     }
+                    link("Profil public", .publicProfile)
                     link("Genres favoris", .genres)
                     link("Studios et consoles suivis", .follows)
                     link("À propos", .about)
@@ -70,7 +77,7 @@ struct SettingsView: View {
             Button("Supprimer", role: .destructive) { submission.run { try await session.deleteAccount() } }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Ta collection, tes envies et tes suivis seront effacés définitivement.")
+            Text("Ta collection, tes envies, tes avis, tes tier lists et ton profil public seront effacés définitivement.")
         }
     }
 
@@ -90,9 +97,7 @@ struct SettingsView: View {
 }
 
 private struct AboutView: View {
-    /// Le site est servi par le même serveur que l'API.
-    private static let site = (Bundle.main.object(forInfoDictionaryKey: "APIBaseURL") as? String)
-        .flatMap { URL(string: "../../", relativeTo: URL(string: $0)) }?.absoluteURL
+    private static let site = Site.url
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -110,6 +115,8 @@ private struct AboutView: View {
                         Link("Confidentialité", destination: site.appending(path: "confidentialite"))
                             .buttonStyle(LinkButtonStyle())
                         Link("Assistance", destination: site.appending(path: "assistance"))
+                            .buttonStyle(LinkButtonStyle())
+                        Link("Règles de la communauté", destination: site.appending(path: "regles"))
                             .buttonStyle(LinkButtonStyle())
                     }
                     Text("Les synopsis sont traduits sur ton iPhone.").textStyle(.body)

@@ -24,6 +24,9 @@ class User(AbstractUser):
     apple_sub = models.CharField(max_length=255, unique=True, null=True, blank=True)
     # Sert seulement à révoquer l'accès chez Apple quand le compte est supprimé.
     apple_refresh_token = models.CharField(max_length=1000, blank=True)
+    # Pseudo public, unique, en minuscules. Vide pour les comptes créés avant les pseudos :
+    # l'app le demande alors à la connexion.
+    handle = models.CharField("pseudo", max_length=20, unique=True, null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -33,6 +36,14 @@ class User(AbstractUser):
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
     favorite_genres = models.ManyToManyField("catalog.Genre", blank=True)
+    # Profil public, consultable par lien : désactivé tant que l'utilisateur ne l'a pas choisi.
+    is_public = models.BooleanField("profil public", default=False)
+    show_reviews = models.BooleanField("montre ses avis", default=True)
+    show_tier_lists = models.BooleanField("montre ses tier lists", default=True)
+    show_collection = models.BooleanField("montre sa collection", default=False)
+    rules_accepted_at = models.DateTimeField("règles acceptées le", null=True, blank=True)
+    # Posé par la modération : le profil n'est plus visible, quel que soit `is_public`.
+    public_suspended = models.BooleanField("profil public suspendu", default=False)
 
     def __str__(self):
         return str(self.user)

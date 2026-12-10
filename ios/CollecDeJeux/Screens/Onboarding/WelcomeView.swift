@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Après la création du compte : genres favoris, puis consoles à suivre.
+/// Après la création du compte : pseudo (connexion Apple), genres favoris, puis consoles à suivre.
 struct WelcomeView: View {
     private let api: APIClient
     @Environment(Session.self) private var session
@@ -19,8 +19,21 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if showsConsoles { consoles } else { genrePage }
+            if !profile.hasLoaded {
+                if let error = profile.loadError {
+                    LoadFailure(message: error) { Task { await profile.load() } }.padding(Spacing.gutter)
+                } else {
+                    ProgressView().tint(.textSecondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            } else if profile.handle == nil {
+                HandleForm(profile: profile, actionTitle: "Continuer")
+            } else if showsConsoles {
+                consoles
+            } else {
+                genrePage
+            }
         }
+        .task { await profile.load() }
         .background(Color.background)
         .environment(follows)
         .alert("Action impossible", isPresented: Binding { follows.error != nil } set: { if !$0 { follows.error = nil } }) {

@@ -7,7 +7,7 @@ private nonisolated struct CompanyResults: Decodable, Sendable {
 
 @Observable
 final class SearchModel {
-    enum Mode: String, CaseIterable { case games = "Jeux", genres = "Genre", companies = "Studio" }
+    enum Mode: String, CaseIterable { case games = "Jeux", genres = "Genre", companies = "Studio", profiles = "Profil" }
 
     var mode = Mode.games
     /// Chaque mode garde son texte : « zelda » n'a pas de sens parmi les genres.
@@ -32,7 +32,7 @@ final class SearchModel {
     }
 
     /// Ce qui déclenche une nouvelle recherche. Les genres sont filtrés sur l'iPhone.
-    var trigger: String { mode == .genres ? mode.rawValue : "\(mode.rawValue) \(query)" }
+    var trigger: String { mode == .genres || mode == .profiles ? mode.rawValue : "\(mode.rawValue) \(query)" }
     var query: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var filteredGenres: [Tag] {
@@ -44,6 +44,8 @@ final class SearchModel {
         error = nil
         isLoading = false
         if mode == .genres { return await loadGenres() }
+        // Pas de recherche côté serveur : un profil s'ouvre par son pseudo exact.
+        if mode == .profiles { return }
         guard !query.isEmpty else {
             lastGameQuery = ""
             pager.reset()

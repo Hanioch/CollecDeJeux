@@ -1,0 +1,24 @@
+{% extends "pages/base.html" %}
+{% block content %}
+<h1>Règles de la communauté</h1>
+<p class="updated">Dernière mise à jour : {{ updated }}</p>
+<p class="lead">Ton profil public montre ton pseudo, et selon tes choix tes avis, tes tier lists et ta collection. Toute personne qui a le lien peut le voir. Tu acceptes ces règles en le rendant public.</p>
+
+<h2>Ce qui n'est pas accepté</h2>
+<ul>
+  <li>Les insultes, le harcèlement et les menaces, envers qui que ce soit.</li>
+  <li>Les propos haineux ou discriminatoires : origine, religion, genre, orientation, handicap…</li>
+  <li>Le contenu sexuel ou violent, et tout ce qui met en danger des mineurs.</li>
+  <li>Le spam, la publicité et les liens vers des sites douteux.</li>
+  <li>Se faire passer pour quelqu'un d'autre, ou publier les informations personnelles d'autrui.</li>
+</ul>
+<p>Il n'y a aucune tolérance pour ces contenus ni pour les comptes qui les publient.</p>
+
+<h2>Signaler et bloquer</h2>
+<p>Dans l'app, sur un profil, touche le bouton <strong>⋯</strong> pour signaler le profil ou le pseudo, ou pour bloquer la personne. Un appui long sur un avis ou une tier list permet de les signaler. Une personne bloquée ne voit plus ton profil dans l'app, et tu ne vois plus le sien. Tu la débloques dans Réglages → Profil public.</p>
+<p>Sans l'app, écris à {% include "pages/contact.html" %} avec le lien du profil.</p>
+
+<h2>Ce que fait la modération</h2>
+<p>Chaque signalement est examiné sous 24 heures. Un contenu signalé par plusieurs personnes est masqué aussitôt, en attendant. Selon le cas, l'avis ou la tier list est retiré du profil public, le pseudo est libéré et doit être changé, le profil public est suspendu, ou le compte est fermé.</p>
+<p>Les textes et pseudos qui contiennent des injures sont aussi filtrés automatiquement.</p>
+{% endblock %}

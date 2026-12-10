@@ -42,8 +42,10 @@ final class Session {
         )
     }
 
-    func register(email: String, password: String) async throws {
-        try await authenticate("auth/register", ["email": clean(email), "password": password], isNew: true)
+    func register(email: String, password: String, handle: String) async throws {
+        try await authenticate(
+            "auth/register", ["email": clean(email), "password": password, "handle": handle], isNew: true
+        )
     }
 
     /// `nonce` est la valeur brute ; Apple a reçu `Self.hash(nonce)`.

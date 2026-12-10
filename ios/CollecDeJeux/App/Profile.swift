@@ -1,20 +1,46 @@
 import Foundation
 import Observation
 
-/// Compte connecté et genres favoris.
+/// Compte connecté : pseudo, genres favoris et réglages du profil public.
 @Observable
 final class Profile {
     private nonisolated struct Answer: Decodable, Sendable {
         let email: String
+        let handle: String?
+        let favoriteGenreIds: [Int]
+        let isPublic: Bool?
+        let showReviews: Bool?
+        let showTierLists: Bool?
+        let showCollection: Bool?
+        let rulesAccepted: Bool?
+        let publicSuspended: Bool?
+    }
+
+    private nonisolated struct GenresChange: Encodable, Sendable {
         let favoriteGenreIds: [Int]
     }
 
-    private nonisolated struct Change: Encodable, Sendable {
-        let favoriteGenreIds: [Int]
+    private nonisolated struct HandleChange: Encodable, Sendable {
+        let handle: String
+    }
+
+    /// Ce que le profil public montre.
+    nonisolated struct Visibility: Codable, Equatable, Sendable {
+        var isPublic = false
+        var showReviews = true
+        var showTierLists = true
+        var showCollection = false
+        /// Envoyé une fois, quand l'utilisateur rend son profil public après avoir lu les règles.
+        var acceptRules: Bool?
     }
 
     private(set) var email = ""
+    /// Nil tant qu'aucun pseudo n'est choisi, ou après un retrait par la modération.
+    private(set) var handle: String?
     private(set) var genreIDs: Set<Int> = []
+    private(set) var visibility = Visibility()
+    private(set) var rulesAccepted = false
+    private(set) var publicSuspended = false
     private(set) var hasLoaded = false
     private(set) var loadError: String?
     private let api: APIClient
@@ -35,14 +61,35 @@ final class Profile {
     }
 
     func saveGenres(_ ids: Set<Int>) async throws {
-        let data = try await api.send("PATCH", "me", body: Change(favoriteGenreIds: ids.sorted()))
+        try await update(GenresChange(favoriteGenreIds: ids.sorted()))
+    }
+
+    func saveHandle(_ handle: String) async throws {
+        try await update(HandleChange(handle: handle))
+    }
+
+    func saveVisibility(_ visibility: Visibility) async throws {
+        try await update(visibility)
+    }
+
+    private func update(_ change: some Encodable & Sendable) async throws {
+        let data = try await api.send("PATCH", "me", body: change)
         apply(try APIClient.decode(data))
         store.write(data, key: "me")
     }
 
     private func apply(_ answer: Answer) {
         email = answer.email
+        handle = answer.handle
         genreIDs = Set(answer.favoriteGenreIds)
+        visibility = Visibility(
+            isPublic: answer.isPublic ?? false,
+            showReviews: answer.showReviews ?? true,
+            showTierLists: answer.showTierLists ?? true,
+            showCollection: answer.showCollection ?? false
+        )
+        rulesAccepted = answer.rulesAccepted ?? false
+        publicSuspended = answer.publicSuspended ?? false
         hasLoaded = true
     }
 }

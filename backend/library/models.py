@@ -72,6 +72,8 @@ class Review(SyncedModel):
     game = models.ForeignKey("catalog.Game", on_delete=models.PROTECT, related_name="reviews")
     score = models.PositiveSmallIntegerField(validators=[MinValueValidator(0), MaxValueValidator(MAX_SCORE)])
     text = models.TextField(blank=True, default="")
+    # Masqué du profil public par la modération ; reste visible pour son auteur.
+    moderated = models.BooleanField("masqué par la modération", default=False)
     # Place dans le Top, rangé à la main (1 = préféré). Nul : hors du Top.
     top_rank = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(TOP_SIZE)]
@@ -96,6 +98,8 @@ class TierList(SyncedModel):
     title = models.CharField(max_length=100)
     tiers = models.JSONField(default=list)
     unranked_ids = models.JSONField(default=list)
+    # Masquée du profil public par la modération ; reste visible pour son auteur.
+    moderated = models.BooleanField("masquée par la modération", default=False)
 
 
 class FollowedCompany(OwnedModel):

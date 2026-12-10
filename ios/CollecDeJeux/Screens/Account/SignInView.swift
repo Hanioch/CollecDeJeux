@@ -10,13 +10,17 @@ struct SignInView: View {
     @State private var mode = Mode.signIn
     @State private var email = ""
     @State private var password = ""
+    @State private var handle = ""
     @State private var submission = Submission()
     @State private var nonce = ""
     @State private var showsReset = false
     @FocusState private var focus: Field?
     @ScaledMetric private var appleHeight: CGFloat = 48
 
-    private var canSend: Bool { email.contains("@") && !password.isEmpty && !submission.isSending }
+    private var canSend: Bool {
+        email.contains("@") && !password.isEmpty && !submission.isSending
+            && (mode == .signIn || Handle.problem(Handle.normalize(handle)) == nil)
+    }
     private var actionTitle: String { mode == .signIn ? "Me connecter" : "Créer mon compte" }
 
     var body: some View {
@@ -59,6 +63,7 @@ struct SignInView: View {
                 if mode == .register {
                     Text("8 caractères au minimum, pas seulement des chiffres.")
                         .textStyle(.caption, color: .textSecondary)
+                    HandleField(text: $handle, onSubmit: send)
                 }
                 if let error = submission.error {
                     Text(error).textStyle(.body, color: .wish)
@@ -86,7 +91,8 @@ struct SignInView: View {
         submission.run {
             switch mode {
             case .signIn: try await session.signIn(email: email, password: password)
-            case .register: try await session.register(email: email, password: password)
+            case .register:
+                try await session.register(email: email, password: password, handle: Handle.normalize(handle))
             }
         }
     }

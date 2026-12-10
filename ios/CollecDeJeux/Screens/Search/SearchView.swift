@@ -29,6 +29,7 @@ struct SearchView: View {
         case .games: "Titre d'un jeu"
         case .genres: "Filtrer les genres"
         case .companies: "Nom d'un studio"
+        case .profiles: "Pseudo exact"
         }
     }
 
@@ -52,6 +53,28 @@ struct SearchView: View {
                     NavigationLink(value: company) { row(company.name) }.buttonStyle(.plain)
                 }
             }
+        case .profiles:
+            profileResult
+        }
+    }
+
+    @ViewBuilder private var profileResult: some View {
+        let handle = Handle.normalize(model.text)
+        if handle.isEmpty {
+            hint("Trouve un profil", "Tape le pseudo exact d'une personne dont le profil est public.")
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let problem = Handle.problem(handle) {
+                        Text(problem).textStyle(.body, color: .textSecondary).padding(.top, 12)
+                    } else {
+                        NavigationLink(value: AppRoute.user(handle)) { row("Voir le profil de @\(handle)") }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, Spacing.gutter)
+            }
+            .scrollDismissesKeyboard(.immediately)
         }
     }
 

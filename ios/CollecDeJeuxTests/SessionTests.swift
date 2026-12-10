@@ -7,7 +7,7 @@ extension APIClientTests {
 
     @Test func newAccountsAreWelcomed() async throws {
         let byEmail = Session(api: client { _ in (201, Self.tokens) })
-        try await byEmail.register(email: "a@b.c", password: "x")
+        try await byEmail.register(email: "a@b.c", password: "x", handle: "abc")
         #expect(byEmail.state == .welcome)
         byEmail.finishWelcome()
         #expect(byEmail.state == .signedIn)

@@ -9,6 +9,17 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>be.boubker.collessio</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>collessio</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Manrope.ttf</string>

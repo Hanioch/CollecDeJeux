@@ -34,6 +34,8 @@ struct MainTabs: View {
     @State private var library: Library
     @State private var follows: Follows
     @State private var profile: Profile
+    /// Profil ouvert depuis un lien (`…/u/pseudo`).
+    @State private var linkedProfile: UserRoute?
     @Environment(\.scenePhase) private var scenePhase
     private let api: APIClient
 
@@ -71,6 +73,22 @@ struct MainTabs: View {
             }
         }
         .task { await follows.load() }
+        .task(id: scenePhase) { if scenePhase == .active { await profile.load() } }
+        // Pseudo obligatoire : comptes Apple, anciens comptes, pseudo retiré par la modération.
+        .fullScreenCover(isPresented: Binding { profile.hasLoaded && profile.handle == nil } set: { _ in }) {
+            HandleForm(profile: profile).interactiveDismissDisabled()
+        }
+        .onOpenURL { url in
+            if let route = UserRoute(url: url) { linkedProfile = route }
+        }
+        .sheet(item: $linkedProfile) { route in
+            NavigationStack {
+                PublicProfileView(handle: route.handle).gameDestinations(api: api)
+            }
+            .environment(library)
+            .environment(follows)
+            .environment(profile)
+        }
         .alert("Action impossible", isPresented: Binding { failure != nil } set: { if !$0 { library.error = nil; follows.error = nil } }) {
             Button("OK") {}
         } message: {

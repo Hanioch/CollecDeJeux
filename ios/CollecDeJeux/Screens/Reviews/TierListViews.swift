@@ -6,7 +6,7 @@ struct TierListRoute: Hashable {
 }
 
 /// Couleurs classiques des rangs, de S à D.
-private let tierColors: [Color] = [
+let tierColors: [Color] = [
     Color(hex: 0xFF7F7F), Color(hex: 0xFFBF7F), Color(hex: 0xFFDF7F), Color(hex: 0xBFFF7F), Color(hex: 0x7FBFFF),
 ]
 

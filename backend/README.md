@@ -18,11 +18,11 @@ En-tête `Authorization: Bearer <access>`, sauf pour les routes `auth/`.
 
 | Route | Rôle |
 |---|---|
-| `POST auth/register`, `auth/login` | e-mail et mot de passe → jetons |
+| `POST auth/register`, `auth/login` | e-mail et mot de passe (et `handle` à l'inscription) → jetons |
 | `POST auth/apple` | `identity_token`, `nonce` (brut) → jetons |
 | `POST auth/refresh`, `auth/logout` | `refresh` |
 | `POST auth/password-reset`, `auth/password-reset/confirm` | code à 8 chiffres par e-mail |
-| `GET PATCH DELETE me` | profil, genres favoris, suppression du compte |
+| `GET PATCH DELETE me` | profil : pseudo `handle`, genres favoris, profil public (`is_public` avec `accept_rules`, `show_reviews`, `show_tier_lists`, `show_collection`), suppression du compte |
 | `GET genres`, `genres/{id}/games`, `themes/{id}/games`, `platforms`, `platforms/{id}/games` | références, jeux les plus notés |
 | `GET search/games?q=`, `search/companies?q=` | recherche |
 | `GET games/{id}`, `companies/{id}`, `franchises/{id}` | fiches |
@@ -33,6 +33,9 @@ En-tête `Authorization: Bearer <access>`, sauf pour les routes `auth/`.
 | `GET POST tierlists`, `DELETE tierlists/{uuid}` | tier lists : titre, cinq rangs `{name, game_ids}` et `unranked_ids`, jeux choisis dans la collection |
 | `GET follows`, `PUT DELETE follows/companies/{id}`, `follows/platforms/{id}` | suivis |
 | `GET planning`, `stats` | sorties à venir, statistiques |
+| `GET users/{pseudo}` | profil public (sans connexion possible ; connecté, les blocages s'appliquent) |
+| `POST reports` | signalement : `handle`, `kind` (profile, handle, review, tierlist), `object_id`, `reason`, `details` |
+| `GET POST blocks`, `DELETE blocks/{pseudo}` | comptes bloqués |
 
 - Listes paginées : `page` en entrée, `next_page` en sortie (nul à la fin).
 - `POST collection`, `wishlist`, `reviews` et `tierlists` prennent `{"items": [...]}`, avec des UUID créés par le client.
@@ -50,3 +53,11 @@ En-tête `Authorization: Bearer <access>`, sauf pour les routes `auth/`.
 - Le planning est rempli dès qu'on suit un studio ou une console, puis chaque jour par `daily_tasks`.
 - Seuils d'intérêt (joueurs en attente sur IGDB), réglés sur les données de fin 2026 :
   nouveautés 5 (ou 5 notes) dans `catalog/lists.py` ; planning PC, mobile et web 5, jeux sans date 2 dans `catalog/upcoming.py`.
+
+## Profils publics et modération
+
+- Le site sert `/u/{pseudo}` (profil public, non référencé), `/regles` et
+  `/.well-known/apple-app-site-association` (liens universels, avec `APPLE_TEAM_ID` et `APPLE_BUNDLE_ID`).
+- Chaque signalement est envoyé par e-mail à `CONTACT_EMAIL`. Dès trois personnes sur le même contenu, il est masqué
+  en attendant. Dans l'admin, **Signalements** : retirer le contenu, rétablir, ou classer sans suite.
+- Les pseudos et les textes publics passent par un filtre d'injures (`accounts/handles.py`).

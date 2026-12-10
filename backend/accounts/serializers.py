@@ -7,8 +7,11 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, Toke
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.utils import get_md5_hash_password
 
+from django.utils import timezone
+
 from catalog.models import Genre
 
+from . import handles
 from .models import User, UserProfile
 
 
@@ -24,9 +27,30 @@ def check_password_strength(password, user):
         raise serializers.ValidationError({"password": error.messages}) from error
 
 
+class HandleField(serializers.CharField):
+    """Pseudo normalisé, au bon format et libre (le sien excepté)."""
+
+    def __init__(self, **kwargs):
+        super().__init__(max_length=40, **kwargs)
+
+    def to_internal_value(self, data):
+        handle = handles.normalize(super().to_internal_value(data))
+        if reason := handles.problem(handle):
+            raise serializers.ValidationError(reason)
+        owner = self.context.get("user")
+        taken = User.objects.filter(handle=handle)
+        if owner:
+            taken = taken.exclude(pk=owner.pk)
+        if taken.exists():
+            raise serializers.ValidationError("Ce pseudo est déjà pris.")
+        return handle
+
+
 class RegisterSerializer(serializers.Serializer):
     email = LowerEmailField(max_length=254)
     password = serializers.CharField(max_length=128, trim_whitespace=False)
+    # Facultatif pour les anciennes versions de l'app, qui le demandent ensuite.
+    handle = HandleField(required=False)
 
     def validate(self, data):
         if User.objects.filter(email=data["email"]).exists():
@@ -70,10 +94,54 @@ class ResetConfirmSerializer(serializers.Serializer):
 
 class MeSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(source="user.email", read_only=True)
+    handle = serializers.CharField(source="user.handle", read_only=True)
     favorite_genre_ids = serializers.PrimaryKeyRelatedField(
         source="favorite_genres", many=True, queryset=Genre.objects.all()
     )
+    rules_accepted = serializers.SerializerMethodField()
 
     class Meta:
         model = UserProfile
-        fields = ["email", "favorite_genre_ids"]
+        fields = [
+            "email", "handle", "favorite_genre_ids", "is_public", "show_reviews", "show_tier_lists",
+            "show_collection", "rules_accepted", "public_suspended",
+        ]
+        read_only_fields = ["public_suspended"]
+
+    def get_rules_accepted(self, profile):
+        return profile.rules_accepted_at is not None
+
+    def to_internal_value(self, data):
+        values = super().to_internal_value(data)
+        if "handle" in data:
+            field = HandleField()
+            field.bind("handle", self)
+            try:
+                values["handle"] = field.run_validation(data["handle"])
+            except serializers.ValidationError as error:
+                raise serializers.ValidationError({"handle": error.detail}) from error
+        # Rendre son profil public vaut acceptation des règles de la communauté, affichées juste avant.
+        if data.get("accept_rules") is True:
+            values["accept_rules"] = True
+        return values
+
+    def validate(self, data):
+        profile = self.instance
+        if data.get("is_public"):
+            if not (data.get("handle") or profile.user.handle):
+                raise serializers.ValidationError({"is_public": ["Choisis d'abord un pseudo."]})
+            if profile.public_suspended:
+                raise serializers.ValidationError(
+                    {"is_public": ["Ton profil public a été suspendu par la modération."]}
+                )
+            if not (profile.rules_accepted_at or data.get("accept_rules")):
+                raise serializers.ValidationError({"is_public": ["Accepte d'abord les règles de la communauté."]})
+        return data
+
+    def update(self, profile, data):
+        if handle := data.pop("handle", None):
+            profile.user.handle = handle
+            profile.user.save(update_fields=["handle"])
+        if data.pop("accept_rules", False) and not profile.rules_accepted_at:
+            profile.rules_accepted_at = timezone.now()
+        return super().update(profile, data)

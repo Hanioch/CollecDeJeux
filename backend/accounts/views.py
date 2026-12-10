@@ -34,7 +34,7 @@ class PublicView(APIView):
     serializer_class = None
 
     def read(self, request):
-        serializer = self.serializer_class(data=request.data)
+        serializer = self.serializer_class(data=request.data, context={})
         serializer.is_valid(raise_exception=True)
         return serializer.validated_data
 
@@ -46,8 +46,10 @@ class RegisterView(PublicView):
         data = self.read(request)
         try:
             with transaction.atomic():
-                user = User.objects.create_user(data["email"], data["password"])
+                user = User.objects.create_user(data["email"], data["password"], handle=data.get("handle"))
         except IntegrityError as error:
+            if data.get("handle") and User.objects.filter(handle=data["handle"]).exists():
+                raise ValidationError({"handle": ["Ce pseudo est déjà pris."]}) from error
             raise ValidationError({"email": ["Un compte existe déjà avec cette adresse."]}) from error
         return Response(tokens(user), status=status.HTTP_201_CREATED)
 
@@ -138,6 +140,16 @@ class MeView(RetrieveUpdateDestroyAPIView):
 
     def get_object(self):
         return UserProfile.objects.get_or_create(user=self.request.user)[0]
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "user": self.request.user}
+
+    def perform_update(self, serializer):
+        try:
+            with transaction.atomic():
+                serializer.save()
+        except IntegrityError as error:
+            raise ValidationError({"handle": ["Ce pseudo est déjà pris."]}) from error
 
     def perform_destroy(self, profile):
         if profile.user.apple_refresh_token:

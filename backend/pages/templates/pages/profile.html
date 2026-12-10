@@ -1,0 +1,85 @@
+{% extends "pages/base.html" %}
+{% block head %}
+<meta name="robots" content="noindex">
+<meta property="og:title" content="@{{ profile.handle }} sur Collessio">
+<meta property="og:description" content="Ses avis, ses tier lists et sa collection de jeux vidéo.">
+{% endblock %}
+{% block style %}
+.handle { color: var(--secondary); }
+.covers { display: flex; flex-wrap: wrap; gap: 6px; }
+.covers img, .covers .blank { width: 54px; aspect-ratio: 3 / 4; border-radius: 6px; object-fit: cover; background: var(--line); display: block; }
+.review { display: flex; gap: 0.9rem; padding: 0.9rem 0; border-bottom: 1px solid var(--line); }
+.review img, .review .blank { width: 54px; aspect-ratio: 3 / 4; border-radius: 6px; object-fit: cover; background: var(--line); flex: none; }
+.review .body { flex: 1; min-width: 0; }
+.review h3 { font-size: 1rem; margin: 0; }
+.review p { color: var(--secondary); margin: 0.2rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.score { flex: none; align-self: center; background: #F5C451; color: #0B0D10; font-weight: 800; border-radius: 999px; padding: 0.15rem 0.6rem; }
+.score small { font-weight: 700; font-size: 0.75em; }
+.rank { flex: none; align-self: center; width: 1.5rem; color: #F5C451; font-weight: 800; font-size: 1.2rem; }
+.tierlist { background: var(--surface); border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+.tierlist h3 { margin: 0 0 0.75rem; font-size: 1.1rem; }
+.tier { display: flex; gap: 6px; margin-bottom: 6px; }
+.tier .label { flex: none; width: 3.25rem; min-height: 72px; border-radius: 8px; color: #0B0D10; font-weight: 800; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.9rem; overflow-wrap: anywhere; padding: 0.2rem; }
+.tier .covers { flex: 1; background: var(--background); border-radius: 8px; padding: 6px; min-height: 72px; }
+.t0 { background: #FF7F7F; } .t1 { background: #FFBF7F; } .t2 { background: #FFDF7F; } .t3 { background: #BFFF7F; } .t4 { background: #7FBFFF; }
+.platform { color: var(--secondary); font-size: 0.9rem; }
+.report { margin-top: 3rem; color: var(--secondary); font-size: 0.9rem; }
+{% endblock %}
+{% block content %}
+<h1>@{{ profile.handle }}</h1>
+<p class="handle">Sur Collessio depuis {{ profile.member_since|date:"F Y" }}</p>
+
+{% if profile.top %}
+<h2>Son Top</h2>
+{% for review in profile.top %}
+<div class="review">
+  <span class="rank">{{ review.top_rank }}</span>
+  {% if review.game.cover_image_id %}<img src="https://images.igdb.com/igdb/image/upload/t_cover_small_2x/{{ review.game.cover_image_id }}.jpg" alt="" loading="lazy">{% else %}<span class="blank"></span>{% endif %}
+  <div class="body"><h3>{{ review.game.name }}</h3></div>
+  <span class="score">{{ review.score }}<small>/20</small></span>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if profile.reviews %}
+<h2>Ses avis</h2>
+{% for review in profile.reviews %}
+<div class="review">
+  {% if review.game.cover_image_id %}<img src="https://images.igdb.com/igdb/image/upload/t_cover_small_2x/{{ review.game.cover_image_id }}.jpg" alt="" loading="lazy">{% else %}<span class="blank"></span>{% endif %}
+  <div class="body"><h3>{{ review.game.name }}</h3>{% if review.public_text %}<p>{{ review.public_text }}</p>{% endif %}</div>
+  <span class="score">{{ review.score }}<small>/20</small></span>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if profile.tier_lists %}
+<h2>Ses tier lists</h2>
+{% for list in profile.tier_lists %}
+<section class="tierlist">
+  <h3>{{ list.title }}</h3>
+  {% for tier in list.tiers %}
+  <div class="tier">
+    <span class="label t{{ forloop.counter0 }}">{{ tier.name }}</span>
+    <div class="covers">{% for game in tier.games %}{% if game.cover_image_id %}<img src="https://images.igdb.com/igdb/image/upload/t_cover_small_2x/{{ game.cover_image_id }}.jpg" alt="{{ game.name }}" title="{{ game.name }}" loading="lazy">{% else %}<span class="blank" title="{{ game.name }}"></span>{% endif %}{% endfor %}</div>
+  </div>
+  {% endfor %}
+</section>
+{% endfor %}
+{% endif %}
+
+{% if profile.collection %}
+<h2>Sa collection</h2>
+{% for item in profile.collection %}
+<div class="review">
+  {% if item.game.cover_image_id %}<img src="https://images.igdb.com/igdb/image/upload/t_cover_small_2x/{{ item.game.cover_image_id }}.jpg" alt="" loading="lazy">{% else %}<span class="blank"></span>{% endif %}
+  <div class="body"><h3>{{ item.game.name }}</h3><span class="platform">{{ item.platform.name }}</span></div>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if not profile.top and not profile.reviews and not profile.tier_lists and not profile.collection %}
+<p class="lead">Rien à montrer pour l'instant.</p>
+{% endif %}
+
+<p class="report">Un contenu choquant ? {% if contact %}<a href="mailto:{{ contact }}?subject=Signalement%20%40{{ profile.handle }}">Signale ce profil</a>{% else %}Signale-le depuis l'app{% endif %}. Voir les <a href="{% url 'rules' %}">règles de la communauté</a>.</p>
+{% endblock %}
