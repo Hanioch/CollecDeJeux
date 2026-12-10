@@ -132,23 +132,28 @@ private struct OfflineBar: View {
 struct TabBar: View {
     @Binding var selection: AppTab
 
+    /// Hauteur dont le rond de Collection dépasse au-dessus de la barre.
+    private static let bump: CGFloat = 26
+
     var body: some View {
         HStack(spacing: 0) {
             ForEach(AppTab.allCases) { tab in
                 Button { selection = tab } label: {
                     VStack(spacing: 4) {
                         if tab == .collection {
-                            // L'onglet principal, au centre : un rond plein qui dépasse de la barre.
+                            // L'onglet principal, au centre : un rond qui dépasse de la barre,
+                            // plein seulement quand il est sélectionné.
+                            let isOn = selection == tab
                             Image(systemName: tab.icon)
                                 .font(.system(size: 26, weight: .semibold))
-                                .foregroundStyle(Color.onAccent)
+                                .foregroundStyle(isOn ? Color.onAccent : .textSecondary)
                                 .frame(width: 60, height: 60)
-                                .background(Color.collection, in: .circle)
+                                .background(isOn ? Color.collection : .surfaceRaised, in: .circle)
                                 .overlay {
                                     Circle().strokeBorder(Color.tabBar, lineWidth: 4)
                                 }
                                 .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
-                                .scaleEffect(selection == tab ? 1 : 0.92)
+                                .scaleEffect(isOn ? 1 : 0.92)
                                 .frame(height: 24)
                                 .offset(y: -14)
                         } else {
@@ -161,7 +166,8 @@ struct TabBar: View {
                     }
                     .foregroundStyle(selection == tab ? Color.collection : .textSecondary)
                     .frame(maxWidth: .infinity, minHeight: 54)
-                    .contentShape(.rect)
+                    // Le rond de Collection dépasse de la barre : sa partie haute doit aussi répondre.
+                    .contentShape(RaisedTop(height: tab == .collection ? Self.bump : 0))
                     .animation(.snappy(duration: 0.2), value: selection)
                 }
                 .buttonStyle(.plain)
@@ -176,5 +182,14 @@ struct TabBar: View {
         .background(Color.tabBar, ignoresSafeAreaEdges: .bottom)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
+    }
+}
+
+/// Rectangle prolongé vers le haut, pour la zone de toucher d'un bouton qui dépasse.
+private nonisolated struct RaisedTop: Shape {
+    let height: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY - height, width: rect.width, height: rect.height + height))
     }
 }
