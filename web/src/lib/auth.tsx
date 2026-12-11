@@ -6,6 +6,8 @@ type State = "loading" | "signedIn" | "signedOut";
 
 type Auth = {
   state: State;
+  /** Vrai après « Me déconnecter » ou une suppression de compte : pas de page à retrouver ensuite. */
+  leftOnPurpose: boolean;
   /** Après une connexion, une inscription ou un nouveau mot de passe. */
   signedIn: (access: string) => void;
   signOut: () => Promise<void>;
@@ -15,6 +17,7 @@ const Context = createContext<Auth | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>("loading");
+  const [leftOnPurpose, setLeftOnPurpose] = useState(false);
   const queries = useQueryClient();
 
   const signedOut = useCallback(() => {
@@ -30,11 +33,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value: Auth = {
     state,
+    leftOnPurpose,
     signedIn: (access) => {
+      setLeftOnPurpose(false);
       setAccess(access);
       setState("signedIn");
     },
     signOut: async () => {
+      setLeftOnPurpose(true);
       await api("auth/web/logout", { method: "POST", auth: false }).catch(() => {});
       signedOut();
     },

@@ -1,6 +1,8 @@
 import { CalendarDays, Gamepad2, LibraryBig, Search, Settings, Star } from "lucide-react";
 import { useEffect } from "react";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { useMe } from "../lib/profile";
+import { HandleDialog } from "../screens/Settings";
 
 const TABS = [
   { to: "/nouveautes", label: "Nouveautés", icon: Gamepad2 },
@@ -41,6 +43,7 @@ export function Layout() {
 
       <main className="main">
         <Outlet />
+        <HandleGate />
       </main>
 
       <nav className="tabbar" aria-label="Navigation principale">
@@ -74,4 +77,11 @@ export function ScreenHeader({ title, children }: { title: string; children?: Re
       </div>
     </header>
   );
+}
+
+/** Pseudo obligatoire : anciens comptes, connexion Apple, pseudo retiré par la modération. */
+function HandleGate() {
+  const me = useMe();
+  if (!me.data || me.data.handle) return null;
+  return <HandleDialog me={me.data} required onClose={() => {}} />;
 }

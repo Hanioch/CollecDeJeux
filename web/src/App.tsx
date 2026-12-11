@@ -11,6 +11,7 @@ import { GameListScreen } from "./screens/GameListScreen";
 import { Reviews } from "./screens/Reviews";
 import { PublicProfile } from "./screens/PublicProfile";
 import { Search } from "./screens/Search";
+import { Welcome } from "./screens/Welcome";
 import { Stats } from "./screens/Stats";
 import { TierListScreen } from "./screens/TierLists";
 import { PasswordReset } from "./screens/PasswordReset";
@@ -34,6 +35,7 @@ export function App() {
 
   return (
     <Routes>
+      <Route path="/bienvenue" element={<Welcome />} />
       <Route element={<Layout />}>
         <Route path="/nouveautes" element={<News />} />
         <Route path="/planning" element={<PlanningScreen />} />
@@ -55,7 +57,6 @@ export function App() {
         <Route path="/theme/:id" element={<GameListScreen kind="theme" />} />
         <Route path="/console/:id" element={<GameListScreen kind="console" />} />
         <Route path="/u/:handle" element={<PublicProfile />} />
-        <Route path="/bienvenue" element={<Navigate to="/collection" replace />} />
         <Route path="/connexion" element={<AfterSignIn />} />
         <Route path="/inscription" element={<Navigate to="/bienvenue" replace />} />
         <Route path="*" element={<Navigate to="/nouveautes" replace />} />
@@ -67,7 +68,8 @@ export function App() {
 /** Garde la page demandée pour y revenir après la connexion. */
 function ToSignIn() {
   const location = useLocation();
-  return <Navigate to="/connexion" replace state={{ from: location.pathname + location.search }} />;
+  const { leftOnPurpose } = useAuth();
+  return <Navigate to="/connexion" replace state={leftOnPurpose ? null : { from: location.pathname + location.search }} />;
 }
 
 /** Juste après la connexion : retour à la page demandée avant, sinon les Nouveautés. */

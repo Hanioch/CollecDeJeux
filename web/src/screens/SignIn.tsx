@@ -3,14 +3,19 @@ import { Link } from "react-router-dom";
 import { Field } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { handleProblem, normalizeHandle } from "../lib/handle";
+import { HandleField } from "./Settings";
 
 export function SignIn({ mode }: { mode: "login" | "register" }) {
   const auth = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [handleText, setHandleText] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const isLogin = mode === "login";
+  const handle = normalizeHandle(handleText);
+  const canSend = !busy && (isLogin || (!!handle && !handleProblem(handle)));
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -19,7 +24,7 @@ export function SignIn({ mode }: { mode: "login" | "register" }) {
     try {
       const data = await api<{ access: string }>(`auth/web/${isLogin ? "login" : "register"}`, {
         method: "POST",
-        body: { email, password },
+        body: isLogin ? { email, password } : { email, password, handle },
         auth: false,
       });
       auth.signedIn(data.access);
@@ -52,8 +57,13 @@ export function SignIn({ mode }: { mode: "login" | "register" }) {
             onChange={(e) => setPassword(e.target.value)}
           />
         </Field>
-        {!isLogin && <p className="caption secondary">8 caractères au minimum, pas seulement des chiffres.</p>}
-        <button className="btn-filled btn-block" disabled={busy}>
+        {!isLogin && (
+          <>
+            <p className="caption secondary">8 caractères au minimum, pas seulement des chiffres.</p>
+            <HandleField text={handleText} onChange={setHandleText} error={error?.fields.handle} />
+          </>
+        )}
+        <button className="btn-filled btn-block" disabled={!canSend}>
           {isLogin ? "Me connecter" : "Créer mon compte"}
         </button>
         {isLogin && (

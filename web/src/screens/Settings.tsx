@@ -186,14 +186,29 @@ export function GenresSettings() {
 /** Consoles actuelles, dans l'ordre de l'iPhone. */
 const CURRENT_PLATFORMS = [508, 130, 167, 48, 169, 49, 6];
 
-/** Studios et consoles suivis, avec le choix des consoles. */
-export function FollowsSettings() {
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "fr", { numeric: true });
+
+/** Champ de recherche des consoles. */
+export function PlatformSearch({ text, onChange }: { text: string; onChange: (text: string) => void }) {
+  return (
+    <label className="search-field" style={{ marginBottom: 8 }}>
+      <SearchIcon size={18} className="secondary" aria-hidden />
+      <input type="text" placeholder="Nom d'une console" aria-label="Nom d'une console" value={text} onChange={(e) => onChange(e.target.value)} />
+      {text && (
+        <button className="icon-btn" onClick={() => onChange("")} aria-label="Effacer">
+          <X size={16} />
+        </button>
+      )}
+    </label>
+  );
+}
+
+/** Consoles à cocher ; avec `withStudios`, les studios suivis d'abord. */
+export function PlatformList({ text, withStudios = false }: { text: string; withStudios?: boolean }) {
   const follows = useFollows();
   const toggle = useToggleFollow();
   const platforms = useQuery({ queryKey: ["platforms"], queryFn: () => api<Platform[]>("platforms"), staleTime: Infinity });
-  const [text, setText] = useState("");
   const query = text.trim().toLocaleLowerCase("fr");
-  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "fr", { numeric: true });
 
   const failed = follows.error ?? platforms.error;
   let body;
@@ -217,7 +232,7 @@ export function FollowsSettings() {
     } else {
       body = (
         <>
-          {follows.data.companies.length > 0 && (
+          {withStudios && follows.data.companies.length > 0 && (
             <>
               <h2 className="title list-title">Studios</h2>
               {[...follows.data.companies].sort(byName).map((company) => (
@@ -234,18 +249,16 @@ export function FollowsSettings() {
     }
   }
 
+  return <>{body}</>;
+}
+
+/** Studios et consoles suivis, avec le choix des consoles. */
+export function FollowsSettings() {
+  const [text, setText] = useState("");
   return (
     <Page title="Suivis">
-      <label className="search-field" style={{ marginBottom: 8 }}>
-        <SearchIcon size={18} className="secondary" aria-hidden />
-        <input type="text" placeholder="Nom d'une console" aria-label="Nom d'une console" value={text} onChange={(e) => setText(e.target.value)} />
-        {text && (
-          <button className="icon-btn" onClick={() => setText("")} aria-label="Effacer">
-            <X size={16} />
-          </button>
-        )}
-      </label>
-      {body}
+      <PlatformSearch text={text} onChange={setText} />
+      <PlatformList text={text} withStudios />
     </Page>
   );
 }
@@ -426,59 +439,81 @@ export function ProfileSettings() {
   );
 }
 
-/** Choix du pseudo : à la création du profil, ou depuis les réglages. */
-export function HandleDialog({
-  me,
-  title,
-  message,
-  action,
-  onClose,
-}: {
-  me: Me;
-  title: string;
-  message: string;
-  action: string;
-  onClose: () => void;
-}) {
+/** Champ du pseudo, avec la règle à respecter sous le champ. */
+export function HandleField({ text, onChange, error, autoFocus }: { text: string; onChange: (text: string) => void; error?: string; autoFocus?: boolean }) {
+  const handle = normalizeHandle(text);
+  const problem = handle ? handleProblem(handle) : null;
+  return (
+    <>
+      <Field label="Pseudo" error={error}>
+        <span className="input handle-input">
+          <span className="secondary" aria-hidden>@</span>
+          <input
+            value={text}
+            maxLength={HANDLE_MAX + 1}
+            placeholder="ton_pseudo"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            autoFocus={autoFocus}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        </span>
+      </Field>
+      <span className={`caption ${problem ? "error-text" : "secondary"}`}>
+        {problem ?? `Unique. ${HANDLE_MIN} à ${HANDLE_MAX} caractères : lettres, chiffres, « _ » et « . ».`}
+      </span>
+    </>
+  );
+}
+
+export const HANDLE_MESSAGE =
+  "Il est unique et sert à partager ton profil public, si tu le souhaites. Tu pourras le changer dans les réglages.";
+
+/** Choix du pseudo : formulaire seul, pour une fenêtre ou une page. */
+export function HandleForm({ me, message, action, onSaved }: { me: Me; message: string; action: string; onSaved: () => void }) {
   const update = useUpdateMe();
   const [text, setText] = useState(me.handle ?? "");
   const handle = normalizeHandle(text);
-  const problem = handle ? handleProblem(handle) : null;
-  const canSend = !!handle && !problem && handle !== me.handle && !update.isPending;
+  const canSend = !!handle && !handleProblem(handle) && handle !== me.handle && !update.isPending;
   return (
-    <Dialog title={title} onClose={onClose}>
-      <form
-        className="stack"
-        style={{ gap: 16 }}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (canSend) update.mutate({ handle }, { onSuccess: onClose });
-        }}
-      >
-        <p className="secondary" style={{ margin: 0 }}>{message}</p>
-        <Field label="Pseudo">
-          <span className="input handle-input">
-            <span className="secondary" aria-hidden>@</span>
-            <input
-              value={text}
-              maxLength={HANDLE_MAX + 1}
-              placeholder="ton_pseudo"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              autoFocus
-              onChange={(e) => setText(e.target.value)}
-            />
-          </span>
-        </Field>
-        <span className={`caption ${problem ? "error-text" : "secondary"}`}>
-          {problem ?? `Unique. ${HANDLE_MIN} à ${HANDLE_MAX} caractères : lettres, chiffres, « _ » et « . ».`}
-        </span>
-        {update.error && <p className="error-text">{update.error.message}</p>}
-        <button className="btn-filled btn-block" disabled={!canSend}>
-          {action}
-        </button>
-      </form>
+    <form
+      className="stack"
+      style={{ gap: 16 }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (canSend) update.mutate({ handle }, { onSuccess: onSaved });
+      }}
+    >
+      <p className="secondary" style={{ margin: 0 }}>{message}</p>
+      <HandleField text={text} onChange={setText} autoFocus />
+      {update.error && <p className="error-text">{update.error.message}</p>}
+      <button className="btn-filled btn-block" disabled={!canSend}>
+        {action}
+      </button>
+    </form>
+  );
+}
+
+/** Choix du pseudo dans une fenêtre. Obligatoire (`required`) pour un compte qui n'en a pas. */
+export function HandleDialog({
+  me,
+  title = "Choisis ton pseudo",
+  message = HANDLE_MESSAGE,
+  action = "Valider",
+  required = false,
+  onClose,
+}: {
+  me: Me;
+  title?: string;
+  message?: string;
+  action?: string;
+  required?: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog title={title} onClose={onClose} dismissible={!required}>
+      <HandleForm me={me} message={message} action={action} onSaved={onClose} />
     </Dialog>
   );
 }
