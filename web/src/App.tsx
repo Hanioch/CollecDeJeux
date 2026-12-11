@@ -14,6 +14,7 @@ import { Stats } from "./screens/Stats";
 import { TierListScreen } from "./screens/TierLists";
 import { PasswordReset } from "./screens/PasswordReset";
 import { SignIn } from "./screens/SignIn";
+import { About, BlockedAccounts, FollowsSettings, GenresSettings, ProfileSettings, Settings } from "./screens/Settings";
 import { Soon } from "./screens/Soon";
 
 export function App() {
@@ -41,9 +42,12 @@ export function App() {
         <Route path="/recherche" element={<Search />} />
         <Route path="/avis" element={<Reviews />} />
         <Route path="/avis/tier/:id" element={<TierListScreen />} />
-        <Route path="/reglages" element={<Soon title="Réglages" />} />
-        <Route path="/reglages/genres" element={<Soon title="Genres favoris" />} />
-        <Route path="/reglages/suivis" element={<Soon title="Suivis" />} />
+        <Route path="/reglages" element={<Settings />} />
+        <Route path="/reglages/genres" element={<GenresSettings />} />
+        <Route path="/reglages/suivis" element={<FollowsSettings />} />
+        <Route path="/reglages/profil" element={<ProfileSettings />} />
+        <Route path="/reglages/bloques" element={<BlockedAccounts />} />
+        <Route path="/reglages/a-propos" element={<About />} />
         <Route path="/jeu/:id" element={<Game />} />
         <Route path="/studio/:id" element={<Catalog kind="studio" />} />
         <Route path="/licence/:id" element={<Catalog kind="licence" />} />
