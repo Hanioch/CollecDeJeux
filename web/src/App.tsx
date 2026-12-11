@@ -3,7 +3,12 @@ import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
 import { useAuth } from "./lib/auth";
 import { Collection } from "./screens/Collection";
+import { Catalog } from "./screens/Catalog";
 import { Game } from "./screens/Game";
+import { News } from "./screens/News";
+import { PlanningScreen } from "./screens/Planning";
+import { GameListScreen } from "./screens/GameListScreen";
+import { Search } from "./screens/Search";
 import { PasswordReset } from "./screens/PasswordReset";
 import { SignIn } from "./screens/SignIn";
 import { Soon } from "./screens/Soon";
@@ -26,19 +31,24 @@ export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/nouveautes" element={<Soon title="Nouveautés" />} />
-        <Route path="/planning" element={<Soon title="Planning" />} />
+        <Route path="/nouveautes" element={<News />} />
+        <Route path="/planning" element={<PlanningScreen />} />
         <Route path="/collection" element={<Collection />} />
         <Route path="/collection/statistiques" element={<Soon title="Statistiques" />} />
-        <Route path="/recherche" element={<Soon title="Recherche" />} />
+        <Route path="/recherche" element={<Search />} />
         <Route path="/avis" element={<Soon title="Mes avis" />} />
         <Route path="/reglages" element={<Soon title="Réglages" />} />
+        <Route path="/reglages/genres" element={<Soon title="Genres favoris" />} />
+        <Route path="/reglages/suivis" element={<Soon title="Suivis" />} />
         <Route path="/jeu/:id" element={<Game />} />
-        <Route path="/studio/:id" element={<Soon title="Studio" />} />
-        <Route path="/licence/:id" element={<Soon title="Licence" />} />
-        <Route path="/genre/:id" element={<Soon title="Genre" />} />
+        <Route path="/studio/:id" element={<Catalog kind="studio" />} />
+        <Route path="/licence/:id" element={<Catalog kind="licence" />} />
+        <Route path="/genre/:id" element={<GameListScreen kind="genre" />} />
+        <Route path="/theme/:id" element={<GameListScreen kind="theme" />} />
+        <Route path="/console/:id" element={<GameListScreen kind="console" />} />
+        <Route path="/u/:handle" element={<Soon title="Profil" />} />
         <Route path="/bienvenue" element={<Navigate to="/collection" replace />} />
-        <Route path="*" element={<Navigate to="/collection" replace />} />
+        <Route path="*" element={<Navigate to="/nouveautes" replace />} />
       </Route>
     </Routes>
   );

@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Heart, LibraryBig, Pencil, Star } from "lucide-react";
+import { Heart, LibraryBig, Pencil, Star } from "lucide-react";
 import { useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { Back } from "../components/Back";
 import { Confirm, type ConfirmChoice } from "../components/Confirm";
 import { Cover, LoadFailure, Loading, Segmented } from "../components/ui";
 import { api } from "../lib/api";
@@ -25,7 +26,6 @@ type Sheet = { kind: "add" } | { kind: "edit"; item: CollectionItem } | { kind: 
 export function Game() {
   const id = Number(useParams().id);
   const initial = (useLocation().state as { game?: GameModel } | null)?.game;
-  const navigate = useNavigate();
   const detail = useQuery({ queryKey: ["game", id], queryFn: () => api<GameDetail>(`games/${id}`) });
   const collection = useCollection();
   const wishlist = useWishlist();
@@ -44,11 +44,7 @@ export function Game() {
   const wishes = (wishlist.data ?? []).filter((wish) => wish.game.id === id);
   const review = (reviews.data ?? []).find((r) => r.game.id === id);
 
-  const back = (
-    <button className="back" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/collection"))}>
-      <ChevronLeft size={20} aria-hidden /> Retour
-    </button>
-  );
+  const back = <Back />;
 
   if (!game) {
     return (
