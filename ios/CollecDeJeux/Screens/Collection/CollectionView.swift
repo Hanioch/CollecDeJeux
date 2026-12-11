@@ -15,6 +15,9 @@ struct CollectionView: View {
     @AppStorage("collectionSpines") private var showsSpines = false
     /// La tranche sortie de l'étagère pendant que sa boîte est ouverte.
     @State private var pulled: UUID?
+    /// Envies cochées en mode sélection ; `nil` hors de ce mode.
+    @State private var selection: Set<UUID>?
+    @State private var confirmsRemoval = false
 
     private var shelf: Shelf {
         var shelf = Shelf(items: library.items, wishes: library.wishes)
@@ -33,6 +36,7 @@ struct CollectionView: View {
                 if library.hasLoaded {
                     LazyVStack(spacing: 20) {
                         summary(shelf)
+                        consoles(shelf)
                         content(shelf)
                     }
                     .padding(.bottom, 24)
@@ -43,6 +47,7 @@ struct CollectionView: View {
                 }
             }
             .refreshable { await library.load() }
+            .safeAreaInset(edge: .bottom) { if let selection { selectionBar(selection) } }
         }
         .task { if !library.hasLoaded { await library.load() } }
         .gameDestinations(api: api)
@@ -50,7 +55,18 @@ struct CollectionView: View {
         .showsBox($opened, api: api)
         .onChange(of: opened) { _, box in if box == nil { pulled = nil } }
         .sheet(isPresented: $showsFilters) {
-            ShelfOptions(platforms: shelf.platforms, platformID: $platformID, sort: $sort)
+            ShelfOptions(sort: $sort)
+        }
+        // Quitter les envies quitte aussi la sélection.
+        .onChange(of: section) { _, section in if section != .wishes { selection = nil } }
+        .confirmationDialog(
+            removalTitle, isPresented: $confirmsRemoval, titleVisibility: .visible
+        ) {
+            Button("Retirer", role: .destructive) {
+                let ids = selection ?? []
+                selection = nil
+                Task { await library.deleteWishes(ids) }
+            }
         }
     }
 
@@ -139,11 +155,17 @@ struct CollectionView: View {
             FlowLayout(spacing: 20) {
                 NavigationLink(value: Route.stats) { link("Statistiques", icon: "chart.bar") }
 
-                if !shelf.platforms.isEmpty {
-                    Button { showsFilters = true } label: {
-                        link(optionsLabel(shelf), icon: "line.3.horizontal.decrease")
+                if section == .wishes, shelf.count(.wishes) > 0 {
+                    Button { selection = selection == nil ? [] : nil } label: {
+                        link(selection == nil ? "Sélectionner" : "Annuler", icon: selection == nil ? "checkmark.circle" : "xmark")
                     }
-                    .accessibilityLabel("Filtrer et trier : \(optionsLabel(shelf))")
+                }
+
+                if !shelf.platforms.isEmpty, selection == nil {
+                    Button { showsFilters = true } label: {
+                        link("Tri : \(sort.label.lowercased())", icon: "arrow.up.arrow.down")
+                    }
+                    .accessibilityLabel("Trier par : \(sort.label)")
                 }
             }
             .buttonStyle(.plain)
@@ -185,15 +207,53 @@ struct CollectionView: View {
         .contentShape(.rect)
     }
 
-    private func optionsLabel(_ shelf: Shelf) -> String {
-        let platform = shelf.platforms.first { $0.id == shelf.platformID }
-        return platform.map { "\($0.shortName), \(sort.label.lowercased())" } ?? sort.label
+    /// Filtre par console, toujours visible dès qu'il y a plus d'une console.
+    @ViewBuilder private func consoles(_ shelf: Shelf) -> some View {
+        if shelf.platforms.count > 1 {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ChipToggle(label: "Toutes", isOn: Binding { shelf.platformID == nil } set: { _ in platformID = nil })
+                    ForEach(shelf.platforms) { platform in
+                        ChipToggle(label: platform.shortName, isOn: Binding { shelf.platformID == platform.id } set: { _ in
+                            platformID = shelf.platformID == platform.id ? nil : platform.id
+                        })
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .contentMargins(.horizontal, Spacing.gutter, for: .scrollContent)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Console")
+        }
     }
 
     @ViewBuilder private func content(_ shelf: Shelf) -> some View {
         let entries = shelf.entries(section, sort: sort)
         if entries.isEmpty {
             empty(shelf)
+        } else if let selection {
+            // Une seule pile à part : sinon la pile paresseuse garde les rangées normales, de mêmes identifiants.
+            VStack(spacing: 20) {
+            ForEach(Array(stride(from: 0, to: entries.count, by: 3)), id: \.self) { start in
+                ShelfRow(items: Array(entries[start..<min(start + 3, entries.count)])) { entry in
+                    let isOn = selection.contains(entry.id)
+                    Button { toggle(entry.id) } label: {
+                        BoxCover(game: entry.game, platform: entry.platform)
+                            .opacity(isOn ? 1 : 0.6)
+                            .overlay(alignment: .bottomTrailing) {
+                                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                                    .font(.system(size: 26, weight: .semibold))
+                                    .foregroundStyle(isOn ? Color.wish : .white, isOn ? .white : .clear)
+                                    .background(Circle().fill(.black.opacity(0.35)))
+                                    .padding(6)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(entry.game.name), \(entry.platform.name)")
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                } label: { _ in EmptyView() }
+            }
+            }
         } else if showsSpines {
             SpineShelf(entries: entries, pulled: pulled) { entry in
                 pulled = entry.id
@@ -230,6 +290,47 @@ struct CollectionView: View {
                 }
             }
         }
+    }
+
+    private func toggle(_ id: UUID) {
+        guard var current = selection else { return }
+        if current.contains(id) { current.remove(id) } else { current.insert(id) }
+        selection = current
+    }
+
+    private var removalTitle: String {
+        let count = selection?.count ?? 0
+        return count == 1 ? "Retirer 1 envie ?" : "Retirer \(count) envies ?"
+    }
+
+    /// Barre du bas en mode sélection : tout cocher, puis retirer.
+    private func selectionBar(_ selection: Set<UUID>) -> some View {
+        let visible = Set(shelf.entries(.wishes, sort: sort).map(\.id))
+        let allOn = !visible.isEmpty && visible.isSubset(of: selection)
+        return HStack(spacing: 12) {
+            Button(allOn ? "Tout décocher" : "Tout cocher") {
+                self.selection = allOn ? selection.subtracting(visible) : selection.union(visible)
+            }
+            .font(TextStyle.button.font)
+            .foregroundStyle(Color.collection)
+            .frame(minHeight: Spacing.touchTarget)
+            Spacer()
+            Button {
+                confirmsRemoval = true
+            } label: {
+                Label(selection.isEmpty ? "Retirer" : "Retirer (\(selection.count))", systemImage: "trash")
+                    .font(TextStyle.button.font)
+                    .foregroundStyle(selection.isEmpty ? Color.textSecondary : .onAccent)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: Spacing.touchTarget)
+                    .background(selection.isEmpty ? Color.surfaceRaised : .wish, in: .capsule)
+            }
+            .buttonStyle(.plain)
+            .disabled(selection.isEmpty)
+        }
+        .padding(.horizontal, Spacing.gutter)
+        .padding(.vertical, 10)
+        .background(Color.background.shadow(.drop(color: .black.opacity(0.4), radius: 8)))
     }
 
     private func open(_ entry: Shelf.Entry) {
@@ -269,8 +370,6 @@ private struct HoldStyle: PrimitiveButtonStyle {
 }
 
 private struct ShelfOptions: View {
-    let platforms: [Platform]
-    @Binding var platformID: Int?
     @Binding var sort: Shelf.Sort
     @Environment(\.dismiss) private var dismiss
 
@@ -280,13 +379,6 @@ private struct ShelfOptions: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Trier par").textStyle(.headline).accessibilityAddTraits(.isHeader)
                     ChipChoice(options: Shelf.Sort.allCases.map { ($0, $0.label) }, selection: $sort)
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Console").textStyle(.headline).accessibilityAddTraits(.isHeader)
-                    ChipChoice(
-                        options: [(nil, "Toutes")] + platforms.map { (Optional($0.id), $0.shortName) },
-                        selection: $platformID
-                    )
                 }
                 Button("Terminé") { dismiss() }.buttonStyle(FilledButtonStyle())
             }

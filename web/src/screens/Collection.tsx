@@ -1,9 +1,9 @@
-import { BarChart3, Heart, ListFilter } from "lucide-react";
+import { ArrowUpDown, BarChart3, Check, CheckCircle2, Heart, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ScreenHeader } from "../components/Layout";
 import { BoxCover, Dialog, LoadFailure, Loading, Segmented } from "../components/ui";
-import { useCollection, useReviews, useWishlist } from "../lib/library";
+import { useCollection, useDeleteWishes, useReviews, useWishlist } from "../lib/library";
 import { SECTIONS, Shelf, SORTS, type Section, type Sort } from "../lib/shelf";
 import { useStored } from "../lib/stored";
 import { counted, shortName, statusLabel } from "../lib/types";
@@ -12,7 +12,16 @@ export function Collection() {
   const collection = useCollection();
   const wishlist = useWishlist();
   const reviews = useReviews();
-  const [section, setSection] = useState<Section>("all");
+  const [section, setSectionState] = useState<Section>("all");
+  /** Envies cochées en mode sélection ; `null` hors de ce mode. */
+  const [selection, setSelection] = useState<Set<string> | null>(null);
+  const [confirmsRemoval, setConfirmsRemoval] = useState(false);
+  const deleteWishes = useDeleteWishes();
+  // Quitter les envies quitte aussi la sélection.
+  const setSection = (next: Section) => {
+    setSectionState(next);
+    if (next !== "wishes") setSelection(null);
+  };
   const [platformId, setPlatformId] = useState<number | null>(null);
   const [sort, setSort] = useStored<Sort>("collectionSort", "added");
   const [showsOptions, setShowsOptions] = useState(false);
@@ -44,7 +53,6 @@ export function Collection() {
   const entries = shelf.entries(section, sort);
   const platform = shelf.platforms.find((p) => p.id === shelf.platformId);
   const sortLabel = SORTS.find(([key]) => key === sort)![1];
-  const optionsLabel = platform ? `${shortName(platform)}, ${sortLabel.toLowerCase()}` : sortLabel;
 
   return (
     <div className="screen">
@@ -100,19 +108,68 @@ export function Collection() {
           <Link className="link" to="/collection/statistiques">
             <BarChart3 size={18} aria-hidden /> Statistiques
           </Link>
-          {shelf.platforms.length > 0 && (
-            <button className="link" onClick={() => setShowsOptions(true)} aria-label={`Filtrer et trier : ${optionsLabel}`}>
-              <ListFilter size={18} aria-hidden /> {optionsLabel}
+          {section === "wishes" && shelf.count("wishes") > 0 && (
+            <button className="link" onClick={() => setSelection(selection ? null : new Set())}>
+              {selection ? <X size={18} aria-hidden /> : <CheckCircle2 size={18} aria-hidden />} {selection ? "Annuler" : "Sélectionner"}
+            </button>
+          )}
+          {shelf.platforms.length > 0 && !selection && (
+            <button className="link" onClick={() => setShowsOptions(true)} aria-label={`Trier par : ${sortLabel}`}>
+              <ArrowUpDown size={18} aria-hidden /> Tri : {sortLabel.toLowerCase()}
             </button>
           )}
         </div>
       </div>
 
+      {/* Filtre par console, toujours visible dès qu'il y a plus d'une console. */}
+      {shelf.platforms.length > 1 && (
+        <div className="console-filter" role="group" aria-label="Console">
+          <button className={`chip${shelf.platformId === null ? " on" : ""}`} aria-pressed={shelf.platformId === null} onClick={() => setPlatformId(null)}>
+            Toutes
+          </button>
+          {shelf.platforms.map((p) => {
+            const on = shelf.platformId === p.id;
+            return (
+              <button key={p.id} className={`chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => setPlatformId(on ? null : p.id)}>
+                {shortName(p)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {entries.length === 0 ? (
         <Empty section={section} filtered={platform !== undefined} />
       ) : (
         <div className="shelf-grid">
-          {entries.map((entry) => (
+          {entries.map((entry) => {
+            if (selection) {
+              const on = selection.has(entry.id);
+              return (
+                <button
+                  key={entry.id}
+                  className={`shelf-item selectable${on ? " on" : ""}`}
+                  aria-pressed={on}
+                  aria-label={`${entry.game.name}, ${entry.platform.name}`}
+                  onClick={() => {
+                    const next = new Set(selection);
+                    if (on) next.delete(entry.id);
+                    else next.add(entry.id);
+                    setSelection(next);
+                  }}
+                >
+                  <div className="select-cover">
+                    <BoxCover game={entry.game} platform={entry.platform} />
+                    <span className="select-mark" aria-hidden>{on && <Check size={16} strokeWidth={3} />}</span>
+                  </div>
+                  <div className="plank" />
+                  <span className="caption secondary" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {entry.game.name}
+                  </span>
+                </button>
+              );
+            }
+            return (
             <Link
               key={entry.id}
               to={`/jeu/${entry.game.id}`}
@@ -126,27 +183,61 @@ export function Collection() {
                 {entry.game.name}
               </span>
             </Link>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      {showsOptions && (
-        <Dialog title="Filtrer et trier" onClose={() => setShowsOptions(false)}>
+      {selection && (() => {
+        const visible = entries.map((entry) => entry.id);
+        const allOn = visible.length > 0 && visible.every((id) => selection.has(id));
+        return (
+          <div className="sticky-bar selection-bar">
+            <button
+              className="link"
+              onClick={() => {
+                const next = new Set(selection);
+                for (const id of visible) {
+                  if (allOn) next.delete(id);
+                  else next.add(id);
+                }
+                setSelection(next);
+              }}
+            >
+              {allOn ? "Tout décocher" : "Tout cocher"}
+            </button>
+            <button className="btn-filled danger" disabled={selection.size === 0} onClick={() => setConfirmsRemoval(true)}>
+              <Trash2 size={18} aria-hidden /> {selection.size ? `Retirer (${selection.size})` : "Retirer"}
+            </button>
+          </div>
+        );
+      })()}
+
+      {confirmsRemoval && selection && (
+        <Dialog title={selection.size === 1 ? "Retirer 1 envie ?" : `Retirer ${selection.size} envies ?`} onClose={() => setConfirmsRemoval(false)}>
           <div className="stack">
-            <span className="headline">Console</span>
-            <div className="chips">
-              <button className={`chip${platformId === null ? " on" : ""}`} onClick={() => setPlatformId(null)}>
-                Toutes
-              </button>
-              {shelf.platforms.map((p) => (
-                <button key={p.id} className={`chip${shelf.platformId === p.id ? " on" : ""}`} onClick={() => setPlatformId(p.id)}>
-                  {p.name}
-                </button>
-              ))}
-            </div>
-            <span className="headline" style={{ marginTop: 8 }}>
-              Trier par
-            </span>
+            <p className="secondary">Les jeux quittent ta liste d'envies. Tu pourras les remettre depuis leur fiche.</p>
+            <button
+              className="btn-filled danger btn-block"
+              onClick={() => {
+                deleteWishes.mutate([...selection]);
+                setConfirmsRemoval(false);
+                setSelection(null);
+              }}
+            >
+              Retirer
+            </button>
+            <button className="btn-outline btn-block" onClick={() => setConfirmsRemoval(false)}>
+              Annuler
+            </button>
+          </div>
+        </Dialog>
+      )}
+
+      {showsOptions && (
+        <Dialog title="Trier" onClose={() => setShowsOptions(false)}>
+          <div className="stack">
+            <span className="headline">Trier par</span>
             <Segmented options={SORTS} value={sort} onChange={setSort} label="Trier par" />
             <button className="btn-filled btn-block" style={{ marginTop: 12 }} onClick={() => setShowsOptions(false)}>
               Terminé

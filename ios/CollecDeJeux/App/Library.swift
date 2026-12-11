@@ -163,6 +163,12 @@ final class Library {
         }
     }
 
+    /// Retire plusieurs envies d'un coup, depuis la sélection de la Collection.
+    func deleteWishes(_ ids: Set<UUID>) async {
+        let changes = wishes.filter { ids.contains($0.id) }.map { Change.deleteWish($0.id, nextStamp(after: $0.modifiedAt)) }
+        if !changes.isEmpty { await record(changes) }
+    }
+
     /// Crée ou modifie l'avis d'un jeu. Un seul avis par jeu : celui qui existe est remplacé.
     func save(_ review: Review) async {
         var review = review

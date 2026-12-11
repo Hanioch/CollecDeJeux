@@ -88,6 +88,17 @@ export function useToggleWish() {
   });
 }
 
+/** Retire plusieurs envies d'un coup, depuis la sélection de la Collection. */
+export function useDeleteWishes() {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => Promise.all(ids.map((id) => api(`wishlist/${id}`, { method: "DELETE" }))),
+    onMutate: (ids) =>
+      queries.setQueryData<WishlistItem[]>(["wishlist"], (old = []) => old.filter((wish) => !ids.includes(wish.id))),
+    onSettled: () => queries.invalidateQueries({ queryKey: ["wishlist"] }),
+  });
+}
+
 export function useSaveReview() {
   const queries = useQueryClient();
   return useMutation({
