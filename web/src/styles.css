@@ -348,3 +348,7 @@ textarea.input { padding: 12px 14px; min-height: 140px; resize: vertical; }
   border: 2px solid #fff; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 .pick.on .pick-check { background: var(--review); border-color: var(--review); color: var(--on-accent); }
+
+/* Statistiques */
+.stat-bar { height: 6px; border-radius: 3px; background: var(--surface-raised); overflow: hidden; }
+.stat-bar span { display: block; height: 100%; border-radius: 3px; background: var(--collection); }

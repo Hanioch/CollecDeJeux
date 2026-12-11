@@ -10,6 +10,7 @@ import { PlanningScreen } from "./screens/Planning";
 import { GameListScreen } from "./screens/GameListScreen";
 import { Reviews } from "./screens/Reviews";
 import { Search } from "./screens/Search";
+import { Stats } from "./screens/Stats";
 import { TierListScreen } from "./screens/TierLists";
 import { PasswordReset } from "./screens/PasswordReset";
 import { SignIn } from "./screens/SignIn";
@@ -36,7 +37,7 @@ export function App() {
         <Route path="/nouveautes" element={<News />} />
         <Route path="/planning" element={<PlanningScreen />} />
         <Route path="/collection" element={<Collection />} />
-        <Route path="/collection/statistiques" element={<Soon title="Statistiques" />} />
+        <Route path="/collection/statistiques" element={<Stats />} />
         <Route path="/recherche" element={<Search />} />
         <Route path="/avis" element={<Reviews />} />
         <Route path="/avis/tier/:id" element={<TierListScreen />} />
