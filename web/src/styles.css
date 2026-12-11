@@ -213,14 +213,18 @@ textarea.input { padding: 12px 14px; min-height: 140px; resize: vertical; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Onglets de la collection */
-.collection-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 640px; }
+.collection-tabs { display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
+.collection-statuses { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.collection-tab.wish { width: calc((100% - 18px) / 4); flex-direction: row; gap: 8px; min-height: 44px; color: var(--wish); border: 1.5px solid color-mix(in srgb, var(--wish) 45%, transparent); background: transparent; }
+.collection-tab.wish .caption { color: var(--wish); }
 .collection-tab {
   display: flex; flex-direction: column; align-items: center; padding: 6px 4px; min-height: 52px; justify-content: center;
   background: var(--surface-raised); border-radius: var(--radius-card); color: var(--text);
 }
 .collection-tab .caption { color: var(--text-secondary); }
 .collection-tab.on { background: var(--collection); color: var(--on-accent); }
-.collection-tab.on.wish { background: var(--wish); }
+.collection-tab.on.wish { background: var(--wish); border-color: var(--wish); color: var(--on-accent); }
+.collection-tab.on.wish .caption { color: var(--on-accent); }
 .collection-tab.on .caption { color: var(--on-accent); }
 
 /* Fiche jeu */
@@ -393,3 +397,11 @@ textarea.input { padding: 12px 14px; min-height: 140px; resize: vertical; }
   padding: 10px var(--gutter, 20px) calc(10px + env(safe-area-inset-bottom));
 }
 .welcome-bar .btn-filled { max-width: 600px; margin: 0 auto; display: flex; }
+
+/* Cœur des envies, dans l'en-tête sur téléphone, avec une pastille pour leur nombre */
+.wish-heart { place-items: center; width: 44px; height: 44px; color: var(--wish); position: relative; }
+.wish-heart .badge {
+  position: absolute; top: 4px; right: 0; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px;
+  background: var(--wish); color: var(--on-accent); font-size: 11px; font-weight: 800; line-height: 15px;
+  text-align: center; border: 2px solid var(--background); font-variant-numeric: tabular-nums;
+}

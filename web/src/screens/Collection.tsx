@@ -1,4 +1,4 @@
-import { BarChart3, ListFilter } from "lucide-react";
+import { BarChart3, Heart, ListFilter } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ScreenHeader } from "../components/Layout";
@@ -48,24 +48,47 @@ export function Collection() {
 
   return (
     <div className="screen">
-      <ScreenHeader title="Collection" />
+      <ScreenHeader title="Collection">
+        {/* Sur téléphone, les envies ont leur cœur à côté des réglages. */}
+        <button
+          className={`wish-heart mobile-only${section === "wishes" ? " on" : ""}`}
+          aria-pressed={section === "wishes"}
+          aria-label={shelf.count("wishes") ? `Envies, ${shelf.count("wishes")}` : "Envies, aucune"}
+          onClick={() => setSection(section === "wishes" ? "all" : "wishes")}
+        >
+          <Heart size={22} fill={section === "wishes" ? "currentColor" : "none"} aria-hidden />
+          {shelf.count("wishes") > 0 && (
+            <span className="badge" aria-hidden>{shelf.count("wishes") > 9 ? "9+" : shelf.count("wishes")}</span>
+          )}
+        </button>
+      </ScreenHeader>
 
+      {/* Les statuts d'un côté, les envies à part : ce ne sont pas des jeux possédés.
+          Sur téléphone, l'onglet des envies laisse la place au cœur de l'en-tête. */}
       <div className="collection-tabs" role="tablist" aria-label="Sections">
-        {SECTIONS.map(([key, title]) => {
-          const on = key === section;
-          return (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={on}
-              className={`collection-tab${on ? " on" : ""}${key === "wishes" ? " wish" : ""}`}
-              onClick={() => setSection(key)}
-            >
-              <span className="headline">{shelf.count(key)}</span>
-              <span className="caption">{title}</span>
-            </button>
-          );
-        })}
+        <div className="collection-statuses">
+          {SECTIONS.filter(([key]) => key !== "wishes").map(([key, title]) => {
+            const on = key === section;
+            return (
+              <button key={key} role="tab" aria-selected={on} className={`collection-tab${on ? " on" : ""}`} onClick={() => setSection(key)}>
+                <span className="headline">{shelf.count(key)}</span>
+                <span className="caption">{title}</span>
+              </button>
+            );
+          })}
+        </div>
+        <button
+          role="tab"
+          aria-selected={section === "wishes"}
+          className={`collection-tab wish desktop-only${section === "wishes" ? " on" : ""}`}
+          onClick={() => setSection("wishes")}
+        >
+          <span className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+            <Heart size={15} fill={section === "wishes" ? "currentColor" : "none"} aria-hidden />
+            <span className="headline">{shelf.count("wishes")}</span>
+          </span>
+          <span className="caption">Envies</span>
+        </button>
       </div>
 
       <div style={{ margin: "20px 0" }}>

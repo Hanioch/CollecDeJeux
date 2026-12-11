@@ -5,6 +5,8 @@ struct Screen<Accessory: View, Content: View>: View {
     private let title: String
     private let isPushed: Bool
     private let accessory: Accessory
+    /// Bouton de l'en-tête, avant la roue des réglages (les envies de la Collection).
+    private let action: AnyView?
     private let content: Content
     @Environment(\.dismiss) private var dismiss
 
@@ -12,11 +14,13 @@ struct Screen<Accessory: View, Content: View>: View {
     init(
         _ title: String,
         isPushed: Bool = false,
+        action: AnyView? = nil,
         @ViewBuilder accessory: () -> Accessory = { EmptyView() },
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.isPushed = isPushed
+        self.action = action
         self.accessory = accessory()
         self.content = content()
     }
@@ -42,6 +46,7 @@ struct Screen<Accessory: View, Content: View>: View {
                     HStack {
                         Text(title).textStyle(.screenTitle).accessibilityAddTraits(.isHeader)
                         Spacer()
+                        if let action { action }
                         NavigationLink(value: AppRoute.settings) {
                             Image(systemName: "gearshape")
                                 .font(.system(size: 20, weight: .medium))

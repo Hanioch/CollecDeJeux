@@ -26,7 +26,7 @@ struct CollectionView: View {
 
     var body: some View {
         let shelf = shelf
-        Screen("Collection") {
+        Screen("Collection", action: library.hasLoaded ? AnyView(wishButton(shelf)) : nil) {
             if library.hasLoaded { tabs(shelf) }
         } content: {
             ScrollView {
@@ -54,12 +54,13 @@ struct CollectionView: View {
         }
     }
 
-    /// Cinq colonnes égales. En très grand texte, la rangée défile.
+    /// Les quatre statuts. Les envies, qui ne sont pas des jeux possédés, ont leur cœur dans l'en-tête.
+    /// En très grand texte, la rangée défile.
     @ViewBuilder private func tabs(_ shelf: Shelf) -> some View {
         if typeSize.isAccessibilitySize {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    ForEach(Shelf.Section.allCases) { tab($0, count: shelf.count($0)) }
+                    ForEach(Self.statuses) { tab($0, count: shelf.count($0)) }
                 }
                 .padding(.horizontal, Spacing.gutter)
             }
@@ -68,7 +69,7 @@ struct CollectionView: View {
             .padding(.horizontal, -Spacing.gutter)
         } else {
             HStack(spacing: 6) {
-                ForEach(Shelf.Section.allCases) { tab($0, count: shelf.count($0)).frame(maxWidth: .infinity) }
+                ForEach(Self.statuses) { tab($0, count: shelf.count($0)).frame(maxWidth: .infinity) }
             }
         }
     }
@@ -85,15 +86,45 @@ struct CollectionView: View {
             .padding(.horizontal, typeSize.isAccessibilitySize ? 14 : 4)
             .padding(.vertical, 6)
             .frame(maxWidth: typeSize.isAccessibilitySize ? nil : .infinity, minHeight: 52)
-            .background(
-                isSelected ? (tab == .wishes ? Color.wish : .collection) : .surfaceRaised,
-                in: .rect(cornerRadius: Radius.card)
-            )
+            .background(isSelected ? Color.collection : .surfaceRaised, in: .rect(cornerRadius: Radius.card))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(tab.title), \(count)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private static let statuses = Shelf.Section.allCases.filter { $0 != .wishes }
+
+    /// Cœur de l'en-tête : ouvre les envies, et revient à toute la collection au second appui.
+    /// Une pastille donne leur nombre, « 9+ » au-delà de neuf.
+    private func wishButton(_ shelf: Shelf) -> some View {
+        let isOn = section == .wishes
+        let count = shelf.count(.wishes)
+        return Button { section = isOn ? .all : .wishes } label: {
+            Image(systemName: isOn ? "heart.fill" : "heart")
+                .font(.system(size: 21, weight: .medium))
+                .foregroundStyle(Color.wish)
+                .overlay(alignment: .topTrailing) {
+                    if count > 0 {
+                        Text(count > 9 ? "9+" : String(count))
+                            .font(.custom("Manrope-ExtraBold", size: 11, relativeTo: .caption2))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.onAccent)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 17, minHeight: 17)
+                            .background(Color.wish, in: .capsule)
+                            .overlay { Capsule().strokeBorder(Color.background, lineWidth: 2) }
+                            .fixedSize()
+                            .offset(x: 9, y: -7)
+                    }
+                }
+                .frame(width: Spacing.touchTarget, height: Spacing.touchTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(count == 0 ? "Envies, aucune" : "Envies, \(count)")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func summary(_ shelf: Shelf) -> some View {

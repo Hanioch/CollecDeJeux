@@ -13,7 +13,7 @@ nonisolated struct Shelf {
             case .done: "Finis"
             case .playing: "En cours"
             case .todo: "À faire"
-            case .wishes: "Envie"
+            case .wishes: "Envies"
             }
         }
 
