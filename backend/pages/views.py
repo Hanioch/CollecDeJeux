@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from django.conf import settings
@@ -5,10 +6,12 @@ from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirec
 from django.shortcuts import render
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET
+from django.views.decorators.vary import vary_on_cookie
 
 FONT = Path(__file__).resolve().parent / "fonts" / "Manrope.ttf"
 # Date de la dernière modification du texte des pages légales.
 UPDATED = "3 décembre 2026"
+HANDLE = re.compile(r"[A-Za-z0-9._]{1,30}")
 
 
 def context(title, **extra):
@@ -30,9 +33,17 @@ def page(template, title):
 
 
 @require_GET
+@vary_on_cookie
 def profile(request, handle):
-    """Profil public, lisible sans l'app. Les blocages ne s'appliquent que dans l'app (connectée)."""
+    """Profil public, lisible sans l'app. Les blocages ne s'appliquent que dans l'app (connectée).
+
+    Avec une session web, le profil s'ouvre dans l'app web, où s'appliquent blocages et signalements.
+    """
+    from accounts.web import SIGNED_IN
     from community import services
+
+    if request.COOKIES.get(SIGNED_IN) and HANDLE.fullmatch(handle):
+        return HttpResponseRedirect(f"/app/u/{handle.lower()}")
 
     user = services.visible_owner(handle)
     if not user:

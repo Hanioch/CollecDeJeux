@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Field } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 export function SignIn({ mode }: { mode: "login" | "register" }) {
   const auth = useAuth();
-  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
@@ -24,7 +23,6 @@ export function SignIn({ mode }: { mode: "login" | "register" }) {
         auth: false,
       });
       auth.signedIn(data.access);
-      navigate(isLogin ? "/" : "/bienvenue", { replace: true });
     } catch (caught) {
       setError(caught instanceof ApiError ? caught : new ApiError(0, "Action impossible."));
     } finally {

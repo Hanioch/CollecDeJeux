@@ -17,6 +17,9 @@ from .serializers import RefreshSerializer
 
 COOKIE = "collessio_refresh"
 PATH = "/api/v1/auth/web/"
+# Simple repère, sans secret : le site sait qu'une session web existe et ouvre /u/pseudo dans l'app.
+# SameSite=Lax : il suit les liens venus d'ailleurs (un profil partagé sur une messagerie).
+SIGNED_IN = "collessio_web"
 
 
 def with_cookie(response):
@@ -32,11 +35,20 @@ def with_cookie(response):
             httponly=True,
             samesite="Strict",
         )
+        response.set_cookie(
+            SIGNED_IN,
+            "1",
+            max_age=int(api_settings.REFRESH_TOKEN_LIFETIME.total_seconds()),
+            secure=settings.SESSION_COOKIE_SECURE,
+            httponly=True,
+            samesite="Lax",
+        )
     return response
 
 
 def without_cookie(response):
     response.delete_cookie(COOKIE, path=PATH, samesite="Strict")
+    response.delete_cookie(SIGNED_IN, samesite="Lax")
     return response
 
 

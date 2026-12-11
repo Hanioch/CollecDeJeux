@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
 import { useAuth } from "./lib/auth";
@@ -9,13 +9,13 @@ import { News } from "./screens/News";
 import { PlanningScreen } from "./screens/Planning";
 import { GameListScreen } from "./screens/GameListScreen";
 import { Reviews } from "./screens/Reviews";
+import { PublicProfile } from "./screens/PublicProfile";
 import { Search } from "./screens/Search";
 import { Stats } from "./screens/Stats";
 import { TierListScreen } from "./screens/TierLists";
 import { PasswordReset } from "./screens/PasswordReset";
 import { SignIn } from "./screens/SignIn";
 import { About, BlockedAccounts, FollowsSettings, GenresSettings, ProfileSettings, Settings } from "./screens/Settings";
-import { Soon } from "./screens/Soon";
 
 export function App() {
   const { state } = useAuth();
@@ -27,7 +27,7 @@ export function App() {
         <Route path="/connexion" element={<SignIn mode="login" />} />
         <Route path="/inscription" element={<SignIn mode="register" />} />
         <Route path="/mot-de-passe-oublie" element={<PasswordReset />} />
-        <Route path="*" element={<Navigate to="/connexion" replace />} />
+        <Route path="*" element={<ToSignIn />} />
       </Routes>
     );
   }
@@ -54,10 +54,24 @@ export function App() {
         <Route path="/genre/:id" element={<GameListScreen kind="genre" />} />
         <Route path="/theme/:id" element={<GameListScreen kind="theme" />} />
         <Route path="/console/:id" element={<GameListScreen kind="console" />} />
-        <Route path="/u/:handle" element={<Soon title="Profil" />} />
+        <Route path="/u/:handle" element={<PublicProfile />} />
         <Route path="/bienvenue" element={<Navigate to="/collection" replace />} />
+        <Route path="/connexion" element={<AfterSignIn />} />
+        <Route path="/inscription" element={<Navigate to="/bienvenue" replace />} />
         <Route path="*" element={<Navigate to="/nouveautes" replace />} />
       </Route>
     </Routes>
   );
+}
+
+/** Garde la page demandée pour y revenir après la connexion. */
+function ToSignIn() {
+  const location = useLocation();
+  return <Navigate to="/connexion" replace state={{ from: location.pathname + location.search }} />;
+}
+
+/** Juste après la connexion : retour à la page demandée avant, sinon les Nouveautés. */
+function AfterSignIn() {
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  return <Navigate to={from && from !== "/connexion" ? from : "/nouveautes"} replace />;
 }

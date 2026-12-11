@@ -43,3 +43,18 @@ def test_web_login_and_missing_cookie():
     login = fresh.post(URL + "login", {"email": "WEB@example.com", "password": PASSWORD}, format="json")
     assert login.status_code == 200 and "refresh" not in login.data and COOKIE in login.cookies
     assert fresh.post(URL + "refresh", format="json").status_code == 200
+
+
+def test_public_profile_opens_in_web_app_when_signed_in(client):
+    from accounts.web import SIGNED_IN
+
+    api = APIClient()
+    created = api.post(URL + "register", {"email": "web@example.com", "password": PASSWORD}, format="json")
+    marker = created.cookies[SIGNED_IN]
+    assert marker["httponly"] and marker["samesite"] == "Lax" and marker["path"] == "/"
+
+    client.cookies[SIGNED_IN] = "1"
+    response = client.get("/u/Luna")
+    assert response.status_code == 302 and response["Location"] == "/app/u/luna"
+
+    assert api.post(URL + "logout", format="json").cookies[SIGNED_IN].value == ""

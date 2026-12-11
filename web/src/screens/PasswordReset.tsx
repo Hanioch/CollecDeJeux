@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Field } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 export function PasswordReset() {
   const auth = useAuth();
-  const navigate = useNavigate();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -42,8 +41,8 @@ export function PasswordReset() {
         body: { email, code: code.trim(), password },
         auth: false,
       });
+      // Les routes connectées prennent le relais : retour aux Nouveautés.
       auth.signedIn(data.access);
-      navigate("/", { replace: true });
     });
   };
 

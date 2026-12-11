@@ -379,3 +379,8 @@ textarea.input { padding: 12px 14px; min-height: 140px; resize: vertical; }
 .handle-input { display: flex; align-items: center; gap: 2px; }
 .handle-input input { flex: 1; background: none; border: none; color: inherit; font: inherit; outline: none; min-width: 0; }
 .error-text { color: var(--wish); margin: 0; }
+
+/* Profil public */
+.tier-label.small { width: 52px; min-height: 72px; font-size: 15px; }
+.tier-zone.public { min-height: 72px; background: var(--background); }
+.tier-zone.public .tier-cover { width: 48px; cursor: pointer; }
