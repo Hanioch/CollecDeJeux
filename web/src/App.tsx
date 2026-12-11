@@ -8,7 +8,9 @@ import { Game } from "./screens/Game";
 import { News } from "./screens/News";
 import { PlanningScreen } from "./screens/Planning";
 import { GameListScreen } from "./screens/GameListScreen";
+import { Reviews } from "./screens/Reviews";
 import { Search } from "./screens/Search";
+import { TierListScreen } from "./screens/TierLists";
 import { PasswordReset } from "./screens/PasswordReset";
 import { SignIn } from "./screens/SignIn";
 import { Soon } from "./screens/Soon";
@@ -36,7 +38,8 @@ export function App() {
         <Route path="/collection" element={<Collection />} />
         <Route path="/collection/statistiques" element={<Soon title="Statistiques" />} />
         <Route path="/recherche" element={<Search />} />
-        <Route path="/avis" element={<Soon title="Mes avis" />} />
+        <Route path="/avis" element={<Reviews />} />
+        <Route path="/avis/tier/:id" element={<TierListScreen />} />
         <Route path="/reglages" element={<Soon title="Réglages" />} />
         <Route path="/reglages/genres" element={<Soon title="Genres favoris" />} />
         <Route path="/reglages/suivis" element={<Soon title="Suivis" />} />

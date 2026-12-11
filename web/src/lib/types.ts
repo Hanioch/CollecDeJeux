@@ -58,3 +58,20 @@ export type GameDetail = Game & {
 
 export const STANDARD_EDITION = "Standard";
 export const MAX_SCORE = 20;
+
+export const TOP_SIZE = 10;
+
+export type Tier = { name: string; games: Game[] };
+export type TierList = { id: string; title: string; tiers: Tier[]; unranked: Game[]; added_at: string; modified_at: string };
+export const TIER_NAMES = ["S", "A", "B", "C", "D"];
+export const TIER_NAME_MAX = 30;
+export const TIER_TITLE_MAX = 100;
+/** Couleurs classiques des rangs, de S à D. */
+export const TIER_COLORS = ["#FF7F7F", "#FFBF7F", "#FFDF7F", "#BFFF7F", "#7FBFFF"];
+
+/** Classement par note : la meilleure d'abord, puis la plus récente, puis le titre. */
+export function byScore(a: Review, b: Review) {
+  if (a.score !== b.score) return b.score - a.score;
+  if (a.modified_at !== b.modified_at) return a.modified_at > b.modified_at ? -1 : 1;
+  return a.game.name.localeCompare(b.game.name, "fr", { numeric: true });
+}

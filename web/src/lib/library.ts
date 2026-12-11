@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
-import type { CollectionItem, Format, Game, Platform, Review, Status, WishlistItem } from "./types";
+import { TOP_SIZE, type CollectionItem, type Format, type Game, type Platform, type Review, type Status, type TierList, type WishlistItem } from "./types";
 
 /** Collection, envies et avis : chargés une fois, partagés par tous les écrans. */
 export function useCollection() {
@@ -121,4 +121,82 @@ export function useDeleteReview() {
     onMutate: (id) => queries.setQueryData<Review[]>(["reviews"], (old = []) => old.filter((r) => r.id !== id)),
     onSettled: () => queries.invalidateQueries({ queryKey: ["reviews"] }),
   });
+}
+
+const reviewUpload = (review: Review) => ({
+  id: review.id,
+  game_id: review.game.id,
+  score: review.score,
+  text: review.text,
+  top_rank: review.top_rank,
+  added_at: review.added_at,
+  modified_at: review.modified_at,
+});
+
+/** Range le Top dans cet ordre. Les avis absents de la liste en sortent. */
+export function useSetTop() {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: async (ordered: Review[]) => {
+      const reviews = queries.getQueryData<Review[]>(["reviews"]) ?? [];
+      const ranks = new Map(ordered.slice(0, TOP_SIZE).map((r, i) => [r.id, i + 1]));
+      const date = new Date().toISOString();
+      const changed = reviews
+        .filter((r) => r.top_rank !== (ranks.get(r.id) ?? null))
+        .map((r) => ({ ...r, top_rank: ranks.get(r.id) ?? null, modified_at: date }));
+      if (!changed.length) return;
+      queries.setQueryData<Review[]>(["reviews"], (old = []) => old.map((r) => changed.find((c) => c.id === r.id) ?? r));
+      await api("reviews", { method: "POST", body: { items: changed.map(reviewUpload) } });
+    },
+    onSettled: () => queries.invalidateQueries({ queryKey: ["reviews"] }),
+  });
+}
+
+export function useTierLists() {
+  return useQuery({ queryKey: ["tierlists"], queryFn: () => api<TierList[]>("tierlists") });
+}
+
+export function useSaveTierList() {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: (list: TierList) =>
+      api("tierlists", {
+        method: "POST",
+        body: {
+          items: [
+            {
+              id: list.id,
+              title: list.title,
+              tiers: list.tiers.map((t) => ({ name: t.name, game_ids: t.games.map((g) => g.id) })),
+              unranked_ids: list.unranked.map((g) => g.id),
+              added_at: list.added_at,
+              modified_at: list.modified_at,
+            },
+          ],
+        },
+      }),
+    onMutate: (list) =>
+      queries.setQueryData<TierList[]>(["tierlists"], (old = []) =>
+        old.some((l) => l.id === list.id) ? old.map((l) => (l.id === list.id ? list : l)) : [list, ...old],
+      ),
+    onSettled: () => queries.invalidateQueries({ queryKey: ["tierlists"] }),
+  });
+}
+
+export function useDeleteTierList() {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`tierlists/${id}`, { method: "DELETE" }),
+    onMutate: (id) => queries.setQueryData<TierList[]>(["tierlists"], (old = []) => old.filter((l) => l.id !== id)),
+    onSettled: () => queries.invalidateQueries({ queryKey: ["tierlists"] }),
+  });
+}
+
+/** Jeux de la collection, un par jeu, dans l'ordre d'ajout. */
+export function ownedGames(items: CollectionItem[]): Game[] {
+  const seen = new Set<number>();
+  return [...items]
+    .sort((a, b) => (a.added_at < b.added_at ? -1 : a.added_at > b.added_at ? 1 : 0))
+    .map((i) => i.game)
+    .filter((g) => !seen.has(g.id) && seen.add(g.id));
 }
