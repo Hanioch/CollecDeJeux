@@ -12,3 +12,4 @@ build/
 backend/sauvegardes/
 *.p8
 .deploy
+backend/webroot/

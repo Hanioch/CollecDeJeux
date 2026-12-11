@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, web
 
 urlpatterns = [
     path("auth/register", views.RegisterView.as_view()),
@@ -11,4 +11,10 @@ urlpatterns = [
     path("auth/password-reset", views.ResetRequestView.as_view()),
     path("auth/password-reset/confirm", views.ResetConfirmView.as_view()),
     path("me", views.MeView.as_view()),
+    # Site web : même chose, avec le jeton de renouvellement dans un cookie.
+    path("auth/web/register", web.RegisterView.as_view()),
+    path("auth/web/login", web.LoginView.as_view()),
+    path("auth/web/refresh", web.RefreshView.as_view()),
+    path("auth/web/logout", web.LogoutView.as_view()),
+    path("auth/web/password-reset/confirm", web.ResetConfirmView.as_view()),
 ]

@@ -92,6 +92,12 @@ STORAGES = {
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Site web (dossier web/, construit dans webroot/app) : ses fichiers sont servis tels quels.
+WEB_ROOT = BASE_DIR / "webroot"
+WHITENOISE_ROOT = WEB_ROOT if WEB_ROOT.is_dir() else None
+# Leurs noms changent à chaque version : le navigateur peut les garder un an.
+WHITENOISE_IMMUTABLE_FILE_TEST = r"^/app/assets/"
+
 TWITCH_CLIENT_ID = os.environ.get("TWITCH_CLIENT_ID", "")
 TWITCH_CLIENT_SECRET = os.environ.get("TWITCH_CLIENT_SECRET", "")
 IGDB_GAME_TTL_DAYS = 7

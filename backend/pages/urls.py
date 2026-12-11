@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, re_path
 
 from . import views
 
@@ -11,4 +11,6 @@ urlpatterns = [
     path("u/<str:handle>", views.profile, name="profile"),
     path(".well-known/apple-app-site-association", views.app_site_association),
     path("manrope.ttf", views.font, name="font"),
+    # L'app web : toutes ses adresses renvoient la même page, qui affiche le bon écran.
+    re_path(r"^app(?:/.*)?$", views.web_app, name="web_app"),
 ]

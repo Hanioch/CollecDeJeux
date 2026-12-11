@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from django.conf import settings
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET
@@ -56,3 +56,17 @@ def app_site_association(request):
 @cache_control(public=True, max_age=365 * 24 * 3600, immutable=True)
 def font(request):
     return FileResponse(FONT.open("rb"), content_type="font/ttf")
+
+
+@require_GET
+def web_app(request):
+    """Page unique de l'app web. Ses fichiers (assets/…) sont servis par WhiteNoise avant d'arriver ici."""
+    if request.path == "/app":
+        return HttpResponseRedirect("/app/")
+    index = settings.WEB_ROOT / "app" / "index.html"
+    if not index.is_file():
+        raise Http404
+    response = HttpResponse(index.read_bytes(), content_type="text/html; charset=utf-8")
+    # Toujours relue : elle pointe vers les fichiers de la dernière version.
+    response["Cache-Control"] = "no-cache"
+    return response

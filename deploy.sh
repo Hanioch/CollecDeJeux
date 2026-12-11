@@ -9,6 +9,9 @@ source .deploy
 echo "Tests…"
 (cd backend && .venv/bin/python -m pytest -q)
 
+echo "Site web…"
+(cd web && npm ci --silent && npm run build --silent)
+
 echo "Envoi…"
 # Ce qui ne vit que sur le serveur n'est jamais écrasé ni effacé.
 rsync -az --delete \
