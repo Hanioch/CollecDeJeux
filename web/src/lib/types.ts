@@ -1,6 +1,6 @@
 export type Platform = { id: number; name: string; abbreviation: string; logo_image_id: string };
 export type Company = { id: number; name: string; logo_image_id: string };
-export type Precision = "day" | "month" | "quarter" | "year";
+export type Precision = "day" | "month" | "year" | "q1" | "q2" | "q3" | "q4" | "tbd";
 
 export type Game = {
   id: number;
@@ -41,3 +41,20 @@ export const counted = (n: number, one: string, many: string) => `${n} ${n > 1 ?
 export function coverUrl(id: string, size = "cover_big_2x") {
   return id ? `https://images.igdb.com/igdb/image/upload/t_${size}/${id}.jpg` : "";
 }
+
+export type Named = { id: number; name: string };
+
+export type GameDetail = Game & {
+  developers: Company[];
+  publishers: Company[];
+  genres: Named[];
+  themes: Named[];
+  franchise: Named | null;
+  release: { date: string; precision: Precision } | null;
+  hours: { main?: number; normal?: number; complete?: number } | null;
+  editions: string[];
+  summary_en: string;
+};
+
+export const STANDARD_EDITION = "Standard";
+export const MAX_SCORE = 20;

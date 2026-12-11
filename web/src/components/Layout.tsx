@@ -1,5 +1,6 @@
 import { CalendarDays, Gamepad2, LibraryBig, Search, Settings, Star } from "lucide-react";
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect } from "react";
+import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 
 const TABS = [
   { to: "/nouveautes", label: "Nouveautés", icon: Gamepad2 },
@@ -13,6 +14,13 @@ const navClass = (featured?: boolean) => ({ isActive }: { isActive: boolean }) =
   ["nav-item", featured && "featured", isActive && "active"].filter(Boolean).join(" ");
 
 export function Layout() {
+  const { pathname } = useLocation();
+  const navigation = useNavigationType();
+  // Un nouvel écran s'ouvre en haut ; le retour arrière garde la position du navigateur.
+  useEffect(() => {
+    if (navigation !== "POP") window.scrollTo(0, 0);
+  }, [pathname, navigation]);
+
   return (
     <div className="app">
       <nav className="sidebar" aria-label="Navigation principale">

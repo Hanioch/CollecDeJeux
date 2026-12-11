@@ -93,6 +93,7 @@ export function Collection() {
             <Link
               key={entry.id}
               to={`/jeu/${entry.game.id}`}
+              state={{ game: entry.game }}
               className="shelf-item"
               aria-label={[entry.game.name, entry.platform.name, entry.status && statusLabel[entry.status]].filter(Boolean).join(", ")}
             >

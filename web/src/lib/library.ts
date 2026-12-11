@@ -39,8 +39,14 @@ export function newItem(game: Game, platform: Platform, format: Format, edition:
 export function useSaveItems() {
   const queries = useQueryClient();
   return useMutation({
-    mutationFn: (items: CollectionItem[]) =>
-      api<CollectionItem[]>("collection", { method: "POST", body: { items: items.map(itemUpload) } }),
+    mutationFn: async (items: CollectionItem[]) => {
+      const saved = await api<CollectionItem[]>("collection", { method: "POST", body: { items: items.map(itemUpload) } });
+      // Posséder un jeu retire l'envie sur la même plateforme, comme sur l'iPhone.
+      const wishes = queries.getQueryData<WishlistItem[]>(["wishlist"]) ?? [];
+      const owned = wishes.filter((w) => items.some((i) => i.game.id === w.game.id && i.platform.id === w.platform.id));
+      await Promise.all(owned.map((w) => api(`wishlist/${w.id}`, { method: "DELETE" })));
+      return saved;
+    },
     onMutate: (items) => {
       // L'écran change tout de suite ; le serveur confirme ensuite.
       queries.setQueryData<CollectionItem[]>(["collection"], (old = []) => {
@@ -49,7 +55,10 @@ export function useSaveItems() {
         return [...byId.values()];
       });
     },
-    onSettled: () => queries.invalidateQueries({ queryKey: ["collection"] }),
+    onSettled: () => {
+      queries.invalidateQueries({ queryKey: ["collection"] });
+      queries.invalidateQueries({ queryKey: ["wishlist"] });
+    },
   });
 }
 
@@ -76,5 +85,40 @@ export function useToggleWish() {
       return api("wishlist", { method: "POST", body: { items: [item] } });
     },
     onSettled: () => queries.invalidateQueries({ queryKey: ["wishlist"] }),
+  });
+}
+
+export function useSaveReview() {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: (review: Review) =>
+      api("reviews", {
+        method: "POST",
+        body: {
+          items: [
+            {
+              id: review.id,
+              game_id: review.game.id,
+              score: review.score,
+              text: review.text,
+              top_rank: review.top_rank,
+              added_at: review.added_at,
+              modified_at: new Date().toISOString(),
+            },
+          ],
+        },
+      }),
+    onMutate: (review) =>
+      queries.setQueryData<Review[]>(["reviews"], (old = []) => [...old.filter((r) => r.id !== review.id), review]),
+    onSettled: () => queries.invalidateQueries({ queryKey: ["reviews"] }),
+  });
+}
+
+export function useDeleteReview() {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`reviews/${id}`, { method: "DELETE" }),
+    onMutate: (id) => queries.setQueryData<Review[]>(["reviews"], (old = []) => old.filter((r) => r.id !== id)),
+    onSettled: () => queries.invalidateQueries({ queryKey: ["reviews"] }),
   });
 }
