@@ -8,6 +8,7 @@ import { Dialog, LoadFailure, Loading, Segmented } from "../components/ui";
 import { api } from "../lib/api";
 import { useFollows } from "../lib/follows";
 import { useGamePages } from "../lib/pager";
+import { useSignedIn } from "../lib/auth";
 import { useMe } from "../lib/profile";
 import { useStored } from "../lib/stored";
 import { counted, shortName, type Platform } from "../lib/types";
@@ -25,7 +26,8 @@ export function News() {
   const [showsFilter, setShowsFilter] = useState(false);
   // Les genres favoris sont lus par le serveur : la liste attend le profil pour se recharger avec lui.
   const genres = me.data?.favorite_genre_ids ?? [];
-  const ready = me.isSuccess || me.isError;
+  // Un visiteur n'a pas de profil : toutes les sorties, tout de suite.
+  const ready = !useSignedIn() || me.isSuccess || me.isError;
   const params: Record<string, string> = { period, genres: genres.join(",") };
   if (platformId) params.platform = platformId;
   const pager = useGamePages(ready ? "news" : null, params);

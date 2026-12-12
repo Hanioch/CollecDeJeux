@@ -30,6 +30,7 @@ final class Follows {
     var isEmpty: Bool { companies.isEmpty && platforms.isEmpty }
 
     func load() async {
+        guard await api.isSignedIn else { return }
         loadError = nil
         let before = revision
         do {

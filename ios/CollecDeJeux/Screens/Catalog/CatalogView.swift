@@ -8,6 +8,7 @@ struct CatalogView: View {
     @State private var showsBatch = false
     @Environment(Library.self) private var library
     @Environment(Follows.self) private var follows
+    @Environment(Session.self) private var session
 
     init(company: Company, api: APIClient) {
         title = company.name
@@ -63,7 +64,10 @@ struct CatalogView: View {
         VStack(alignment: .leading, spacing: 12) {
             if let role = model.role { Text(role).textStyle(.body, color: .textSecondary) }
             let isOn = follows.isFollowing(company)
-            Button { Task { await follows.toggle(company) } } label: {
+            Button {
+                guard session.requireAccount("Connecte-toi pour suivre \(company.name) et voir ses sorties dans ton Planning.") else { return }
+                Task { await follows.toggle(company) }
+            } label: {
                 Label(isOn ? "Suivi" : "Suivre", systemImage: isOn ? "checkmark" : "plus")
                     .font(TextStyle.button.font)
                     .foregroundStyle(isOn ? Color.onAccent : .collection)
@@ -84,7 +88,10 @@ struct CatalogView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(counted(model.games.count, "jeu", "jeux")).textStyle(.title).accessibilityAddTraits(.isHeader)
             FlowLayout(spacing: 20) {
-                Button("Tout sélectionner") { model.selectAll(except: owned) }
+                Button("Tout sélectionner") {
+                    guard session.requireAccount(Self.addReason) else { return }
+                    model.selectAll(except: owned)
+                }
                 Button("Tout désélectionner") { model.selection = [] }
                     .disabled(model.selection.isEmpty)
             }
@@ -95,7 +102,10 @@ struct CatalogView: View {
     private func row(_ game: Game, copies: [CollectionItem]) -> some View {
         let isSelected = model.selection.contains(game.id)
         return HStack(spacing: 4) {
-            Button { model.toggle(game) } label: {
+            Button {
+                guard session.requireAccount(Self.addReason) else { return }
+                model.toggle(game)
+            } label: {
                 Image(systemName: isSelected ? "checkmark.square.fill" : "square")
                     .font(.system(size: 22))
                     .foregroundStyle(isSelected ? Color.collection : .textSecondary)
@@ -130,6 +140,8 @@ struct CatalogView: View {
             .background(Color.background)
             .overlay(alignment: .top) { Rectangle().fill(Color.separatorLine).frame(height: 1) }
     }
+
+    private static let addReason = "Connecte-toi pour ajouter ces jeux à ta collection."
 
     private func add(_ items: [CollectionItem]) {
         model.selection.subtract(items.map(\.game.id))

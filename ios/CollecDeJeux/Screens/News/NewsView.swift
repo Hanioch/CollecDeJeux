@@ -19,6 +19,7 @@ struct NewsView: View {
     }
 
     @Environment(Profile.self) private var profile
+    @Environment(Session.self) private var session
     @State private var period = Period.recent
     /// 0 : toutes les plateformes.
     @AppStorage("newsPlatform") private var platformID = 0
@@ -30,7 +31,8 @@ struct NewsView: View {
     private var query: Query {
         Query(
             period: period, platformID: platformID, genres: profile.genreIDs,
-            isReady: profile.hasLoaded || profile.loadError != nil
+            // Un visiteur n'a pas de profil : toutes les sorties, tout de suite.
+            isReady: session.isGuest || profile.hasLoaded || profile.loadError != nil
         )
     }
 
@@ -38,7 +40,13 @@ struct NewsView: View {
         Screen("Nouveautés") {
             SegmentedChoice(options: Period.allCases.map { ($0, $0.label) }, selection: $period)
             FlowLayout(spacing: 20) {
-                NavigationLink(value: AppRoute.genres) { Label(genresLabel, systemImage: "tag") }
+                if session.isGuest {
+                    Button {
+                        _ = session.requireAccount("Connecte-toi pour choisir tes genres favoris.")
+                    } label: { Label(genresLabel, systemImage: "tag") }
+                } else {
+                    NavigationLink(value: AppRoute.genres) { Label(genresLabel, systemImage: "tag") }
+                }
                 Button { showsFilter = true } label: {
                     Label(platformID == 0 ? "Toutes les plateformes" : platformName, systemImage: "line.3.horizontal.decrease")
                 }

@@ -1,18 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSignedIn } from "./auth";
 import { api } from "./api";
 import { TOP_SIZE, type CollectionItem, type Format, type Game, type Platform, type Review, type Status, type TierList, type WishlistItem } from "./types";
 
 /** Collection, envies et avis : chargés une fois, partagés par tous les écrans. */
 export function useCollection() {
-  return useQuery({ queryKey: ["collection"], queryFn: () => api<CollectionItem[]>("collection") });
+  return useQuery({ queryKey: ["collection"], queryFn: () => api<CollectionItem[]>("collection"), enabled: useSignedIn() });
 }
 
 export function useWishlist() {
-  return useQuery({ queryKey: ["wishlist"], queryFn: () => api<WishlistItem[]>("wishlist") });
+  return useQuery({ queryKey: ["wishlist"], queryFn: () => api<WishlistItem[]>("wishlist"), enabled: useSignedIn() });
 }
 
 export function useReviews() {
-  return useQuery({ queryKey: ["reviews"], queryFn: () => api<Review[]>("reviews") });
+  return useQuery({ queryKey: ["reviews"], queryFn: () => api<Review[]>("reviews"), enabled: useSignedIn() });
 }
 
 const now = () => new Date().toISOString();
@@ -164,7 +165,7 @@ export function useSetTop() {
 }
 
 export function useTierLists() {
-  return useQuery({ queryKey: ["tierlists"], queryFn: () => api<TierList[]>("tierlists") });
+  return useQuery({ queryKey: ["tierlists"], queryFn: () => api<TierList[]>("tierlists"), enabled: useSignedIn() });
 }
 
 export function useSaveTierList() {

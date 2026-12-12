@@ -16,8 +16,10 @@ from .serializers import (
     MeSerializer,
     RefreshSerializer,
     RegisterSerializer,
+    ResendSerializer,
     ResetConfirmSerializer,
     ResetRequestSerializer,
+    VerifySerializer,
     check_password_strength,
 )
 
@@ -51,7 +53,30 @@ class RegisterView(PublicView):
             if data.get("handle") and User.objects.filter(handle=data["handle"]).exists():
                 raise ValidationError({"handle": ["Ce pseudo est déjà pris."]}) from error
             raise ValidationError({"email": ["Un compte existe déjà avec cette adresse."]}) from error
-        return Response(tokens(user), status=status.HTTP_201_CREATED)
+        # Pas encore de jetons : l'app demande le code envoyé par e-mail, puis appelle auth/verify.
+        services.send_verification_code(user)
+        return Response({"verification_required": True, "email": user.email}, status=status.HTTP_201_CREATED)
+
+
+class VerifyView(PublicView):
+    """Code reçu à l'inscription : confirme l'adresse et connecte."""
+
+    serializer_class = VerifySerializer
+
+    def post(self, request):
+        data = self.read(request)
+        user = services.verify_email(data["email"], data["code"])
+        if not user or not user.is_active:
+            raise ValidationError({"code": ["Code incorrect ou expiré."]})
+        return Response(tokens(user))
+
+
+class ResendView(PublicView):
+    serializer_class = ResendSerializer
+
+    def post(self, request):
+        services.resend_verification_code(self.read(request)["email"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class LoginView(TokenObtainPairView):
@@ -90,7 +115,8 @@ class AppleView(PublicView):
         # quelqu'un d'autre a pu l'inscrire avant son propriétaire.
         try:
             with transaction.atomic():
-                user = User.objects.create_user(email, apple_sub=claims["sub"])
+                # Apple a déjà vérifié l'adresse.
+                user = User.objects.create_user(email, apple_sub=claims["sub"], email_verified=True)
         except IntegrityError:
             return Response(
                 {"detail": "Un compte existe déjà avec cette adresse. Connecte-toi par e-mail.", "code": "email_taken"},
@@ -129,6 +155,8 @@ class ResetConfirmView(PublicView):
             user.set_password(data["password"])
             user.save(update_fields=["password"])
             PasswordResetCode.objects.filter(user=user).delete()
+            # Le code est arrivé dans sa boîte : l'adresse est la sienne.
+            services.mark_verified(user)
         return Response(tokens(user))
 
 

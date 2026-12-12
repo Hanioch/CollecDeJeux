@@ -1,8 +1,10 @@
-import { CalendarDays, Gamepad2, LibraryBig, Search, Settings, Star } from "lucide-react";
+import { CalendarDays, Gamepad2, LibraryBig, LogIn, Search, Settings, Star } from "lucide-react";
 import { useEffect } from "react";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { useAuth } from "../lib/auth";
 import { useMe } from "../lib/profile";
 import { HandleDialog } from "../screens/Settings";
+import { AccountPrompt } from "./Account";
 
 const TABS = [
   { to: "/nouveautes", label: "Nouveautés", icon: Gamepad2 },
@@ -18,6 +20,7 @@ const navClass = (featured?: boolean) => ({ isActive }: { isActive: boolean }) =
 export function Layout() {
   const { pathname } = useLocation();
   const navigation = useNavigationType();
+  const guest = useAuth().state !== "signedIn";
   // Un nouvel écran s'ouvre en haut ; le retour arrière garde la position du navigateur.
   useEffect(() => {
     if (navigation !== "POP") window.scrollTo(0, 0);
@@ -34,6 +37,12 @@ export function Layout() {
           </NavLink>
         ))}
         <div className="bottom">
+          {guest && (
+            <NavLink to="/connexion" state={{ from: pathname }} className={navClass()}>
+              <LogIn size={20} aria-hidden />
+              Se connecter
+            </NavLink>
+          )}
           <NavLink to="/reglages" className={navClass()}>
             <Settings size={20} aria-hidden />
             Réglages
@@ -44,6 +53,7 @@ export function Layout() {
       <main className="main">
         <Outlet />
         <HandleGate />
+        <AccountPrompt />
       </main>
 
       <nav className="tabbar" aria-label="Navigation principale">

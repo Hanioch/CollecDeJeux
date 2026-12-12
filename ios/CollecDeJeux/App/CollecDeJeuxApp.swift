@@ -49,7 +49,8 @@ struct CollecDeJeuxApp: App {
     @ViewBuilder private var content: some View {
         switch session.state {
         case .loading: Color.background.ignoresSafeArea()
-        case .signedOut: SignInView()
+        // Visiteur : l'app s'ouvre quand même, les fonctions du compte demandent de se connecter.
+        case .signedOut: MainTabs(api: session.api, store: session.store)
         case .welcome: WelcomeView(api: session.api, store: session.store)
         case .signedIn: MainTabs(api: session.api, store: session.store)
         }

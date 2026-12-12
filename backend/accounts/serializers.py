@@ -1,7 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from rest_framework import serializers
+from rest_framework import serializers, status
+from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.exceptions import InvalidToken
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings
@@ -11,7 +12,7 @@ from django.utils import timezone
 
 from catalog.models import Genre
 
-from . import handles
+from . import handles, services
 from .models import User, UserProfile
 
 
@@ -59,9 +60,22 @@ class RegisterSerializer(serializers.Serializer):
         return data
 
 
+class EmailUnverified(APIException):
+    """Bon mot de passe, adresse pas encore confirmée : un code vient de partir."""
+
+    status_code = status.HTTP_403_FORBIDDEN
+    default_detail = "Confirme ton adresse e-mail avec le code qu'on vient de t'envoyer."
+    default_code = "email_unverified"
+    expose_code = True
+
+
 class LoginSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
-        return super().validate({**attrs, "email": attrs["email"].strip().lower()})
+        data = super().validate({**attrs, "email": attrs["email"].strip().lower()})
+        if not self.user.email_verified:
+            services.send_verification_code(self.user)
+            raise EmailUnverified()
+        return data
 
 
 class RefreshSerializer(TokenRefreshSerializer):
@@ -83,6 +97,15 @@ class AppleSerializer(serializers.Serializer):
 
 
 class ResetRequestSerializer(serializers.Serializer):
+    email = LowerEmailField()
+
+
+class VerifySerializer(serializers.Serializer):
+    email = LowerEmailField()
+    code = serializers.CharField(max_length=20)
+
+
+class ResendSerializer(serializers.Serializer):
     email = LowerEmailField()
 
 

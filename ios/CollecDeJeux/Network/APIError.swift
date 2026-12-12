@@ -6,6 +6,8 @@ nonisolated enum APIError: LocalizedError, Equatable {
     case notFound
     case catalogUnavailable
     case tooManyRequests
+    /// Bon mot de passe, adresse pas encore confirmée : un code vient de partir par e-mail.
+    case emailUnverified
     /// Messages du serveur, déjà en français.
     case rejected(String)
     case server
@@ -17,6 +19,7 @@ nonisolated enum APIError: LocalizedError, Equatable {
         case .notFound: "Introuvable. Cet élément a peut-être été supprimé."
         case .catalogUnavailable: "Le catalogue ne répond pas. Réessaie dans quelques minutes."
         case .tooManyRequests: "Trop d'essais. Attends une minute."
+        case .emailUnverified: "Confirme ton adresse e-mail avec le code qu'on vient de t'envoyer."
         case .rejected(let message): message
         case .server: "Le serveur a rencontré une erreur. Réessaie plus tard."
         }
@@ -26,7 +29,7 @@ nonisolated enum APIError: LocalizedError, Equatable {
     var isTemporary: Bool {
         switch self {
         case .offline, .catalogUnavailable, .tooManyRequests, .server: true
-        case .signedOut, .notFound, .rejected: false
+        case .signedOut, .notFound, .rejected, .emailUnverified: false
         }
     }
 
@@ -41,12 +44,17 @@ nonisolated enum APIError: LocalizedError, Equatable {
     init(status: Int, body: Data) {
         switch status {
         case 401: self = .signedOut
+        case 403 where Self.code(in: body) == "email_unverified": self = .emailUnverified
         case 404: self = .notFound
         case 429: self = .tooManyRequests
         case 503: self = .catalogUnavailable
         case 400..<500: self = Self.message(in: body).map(APIError.rejected) ?? .server
         default: self = .server
         }
+    }
+
+    private static func code(in body: Data) -> String? {
+        (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["code"] as? String
     }
 
     /// Premier texte d'une erreur Django : {"detail": "…"} ou {"champ": ["…"]}.

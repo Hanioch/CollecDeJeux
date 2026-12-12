@@ -85,7 +85,8 @@ final class Library {
 
     /// Envoie ce qui attend, puis relit le serveur : un autre appareil a pu modifier la collection.
     func load() async {
-        guard !isLoading else { return }
+        // Visiteur : pas de collection à charger.
+        guard !isLoading, await api.isSignedIn else { return }
         isLoading = true
         defer { isLoading = false }
         loadError = nil

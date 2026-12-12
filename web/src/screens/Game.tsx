@@ -6,6 +6,7 @@ import { Back } from "../components/Back";
 import { Confirm, type ConfirmChoice } from "../components/Confirm";
 import { Cover, LoadFailure, Loading, Segmented } from "../components/ui";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { bandOf } from "../lib/caseStyle";
 import { dayLabel } from "../lib/dates";
 import { useCollection, useDeleteItem, useReviews, useSaveItems, useToggleWish, useWishlist } from "../lib/library";
@@ -33,6 +34,7 @@ export function Game() {
   const save = useSaveItems();
   const remove = useDeleteItem();
   const toggleWish = useToggleWish();
+  const { requireAccount } = useAuth();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [question, setQuestion] = useState<{ title: string; message: string; choices: ConfirmChoice[] } | null>(null);
 
@@ -59,6 +61,7 @@ export function Game() {
 
   /** Bouton Collection d'un jeu déjà possédé : supprimer, ou ajouter un autre exemplaire. */
   function collectionTapped() {
+    if (!requireAccount("Connecte-toi pour ajouter ce jeu à ta collection.")) return;
     if (copies.length === 0) return setSheet({ kind: "add" });
     if (copies.length === 1) {
       const copy = copies[0];
@@ -92,6 +95,7 @@ export function Game() {
 
   /** Une seule plateforme : pas de question à poser. */
   function wishTapped() {
+    if (!requireAccount("Connecte-toi pour ajouter ce jeu à tes envies.")) return;
     if (game!.platforms.length === 1 && copies.length === 0) toggleWish.mutate({ game: game!, platform: game!.platforms[0] });
     else setSheet({ kind: "wish" });
   }

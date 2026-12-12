@@ -15,7 +15,7 @@ def clean_cache(request):
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user("a@example.com", "mot-de-passe-solide-1")
+    return User.objects.create_user("a@example.com", "mot-de-passe-solide-1", email_verified=True)
 
 
 @pytest.fixture
@@ -28,5 +28,5 @@ def client(user):
 @pytest.fixture
 def other_client(db):
     client = APIClient()
-    client.force_authenticate(User.objects.create_user("b@example.com", "mot-de-passe-solide-2"))
+    client.force_authenticate(User.objects.create_user("b@example.com", "mot-de-passe-solide-2", email_verified=True))
     return client

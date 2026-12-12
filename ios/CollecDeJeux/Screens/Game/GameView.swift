@@ -20,6 +20,7 @@ struct GameView: View {
 
     @Environment(Library.self) private var library
     @Environment(OfflineStore.self) private var store
+    @Environment(Session.self) private var session
     @State private var detail: GameDetail?
     @State private var error: String?
     @State private var sheet: Sheet?
@@ -132,6 +133,7 @@ struct GameView: View {
             ToggleActionButton(
                 title: "Collection", icon: "books.vertical", tint: .collection, isOn: !library.copies(of: game).isEmpty
             ) {
+                guard session.requireAccount("Connecte-toi pour ajouter ce jeu à ta collection.") else { return }
                 if library.copies(of: game).isEmpty { sheet = .add } else { asksCollection = true }
             }
             ToggleActionButton(
@@ -142,6 +144,7 @@ struct GameView: View {
 
     /// Une seule plateforme : pas de question à poser.
     private func wish() {
+        guard session.requireAccount("Connecte-toi pour ajouter ce jeu à tes envies.") else { return }
         if game.platforms.count == 1, library.copies(of: game).isEmpty {
             Task { await library.toggleWish(game, on: game.platforms[0]) }
         } else {

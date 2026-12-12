@@ -8,6 +8,8 @@ urlpatterns = [
     path("auth/refresh", views.RefreshView.as_view()),
     path("auth/logout", views.LogoutView.as_view()),
     path("auth/apple", views.AppleView.as_view()),
+    path("auth/verify", views.VerifyView.as_view()),
+    path("auth/verify/resend", views.ResendView.as_view()),
     path("auth/password-reset", views.ResetRequestView.as_view()),
     path("auth/password-reset/confirm", views.ResetConfirmView.as_view()),
     path("me", views.MeView.as_view()),
@@ -17,4 +19,5 @@ urlpatterns = [
     path("auth/web/refresh", web.RefreshView.as_view()),
     path("auth/web/logout", web.LogoutView.as_view()),
     path("auth/web/password-reset/confirm", web.ResetConfirmView.as_view()),
+    path("auth/web/verify", web.VerifyView.as_view()),
 ]

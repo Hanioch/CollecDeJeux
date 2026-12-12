@@ -30,6 +30,8 @@ class User(AbstractUser):
     # Dernier changement de pseudo par l'utilisateur. Le premier choix ne compte pas :
     # une faute de frappe se corrige tout de suite, les changements suivants sont espacés.
     handle_changed_at = models.DateTimeField("pseudo changé le", null=True, blank=True)
+    # Adresse prouvée par un code reçu par e-mail (ou par Apple). Sans elle, pas de connexion.
+    email_verified = models.BooleanField("e-mail vérifié", default=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -52,10 +54,22 @@ class UserProfile(models.Model):
         return str(self.user)
 
 
-class PasswordResetCode(models.Model):
-    """Un seul code actif par compte, stocké haché."""
+class EmailCode(models.Model):
+    """Un seul code actif par compte et par usage, stocké haché."""
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="reset_code")
     code_hash = models.CharField(max_length=128)
     created_at = models.DateTimeField()
     attempts = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        abstract = True
+
+
+class PasswordResetCode(EmailCode):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="reset_code")
+
+
+class VerificationCode(EmailCode):
+    """Code envoyé à l'inscription pour prouver que l'adresse est bien la sienne."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="verification_code")

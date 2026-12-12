@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSignedIn } from "./auth";
 import { api } from "./api";
 
 export type Visibility = { is_public: boolean; show_reviews: boolean; show_tier_lists: boolean; show_collection: boolean };
@@ -15,7 +16,7 @@ export type Me = Partial<Visibility> & {
 };
 
 export function useMe() {
-  return useQuery({ queryKey: ["me"], queryFn: () => api<Me>("me") });
+  return useQuery({ queryKey: ["me"], queryFn: () => api<Me>("me"), enabled: useSignedIn() });
 }
 
 /** Ce que le profil public montre, avec les valeurs par défaut de l'iPhone. */

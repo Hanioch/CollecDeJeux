@@ -7,6 +7,7 @@ import { Confirm } from "../components/Confirm";
 import { EmptyState } from "../components/GameList";
 import { Cover, Dialog, Field, LoadFailure, Loading, Segmented } from "../components/ui";
 import { api, ApiError } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { useMe } from "../lib/profile";
 import { shortName, TIER_COLORS, type Game, type Platform } from "../lib/types";
 import { ScoreBadge } from "./GameForms";
@@ -49,6 +50,9 @@ export function PublicProfile() {
   const [section, setSection] = useState<Section>("avis");
   const [showsMenu, setShowsMenu] = useState(false);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
+  const { requireAccount } = useAuth();
+  // Signaler et bloquer passent par un compte : on sait qui signale.
+  const report = (target: ReportTarget) => requireAccount("Connecte-toi pour signaler un contenu.") && setReporting(target);
   const [confirmsBlock, setConfirmsBlock] = useState(false);
   const [notice, setNotice] = useState("");
   const isMine = me.data?.handle === handle;
@@ -89,8 +93,8 @@ export function PublicProfile() {
       );
   } else if (!data) body = <Loading />;
   else if (!current) body = <EmptyState title="Rien à montrer" message={`@${handle} ne partage rien pour l'instant.`} />;
-  else if (current === "avis") body = <Reviews data={data} isMine={isMine} report={setReporting} />;
-  else if (current === "tier") body = <TierLists lists={data.tier_lists ?? []} handle={handle} isMine={isMine} report={setReporting} />;
+  else if (current === "avis") body = <Reviews data={data} isMine={isMine} report={report} />;
+  else if (current === "tier") body = <TierLists lists={data.tier_lists ?? []} handle={handle} isMine={isMine} report={report} />;
   else body = <CollectionGrid items={data.collection ?? []} handle={handle} />;
 
   return (
@@ -124,17 +128,17 @@ export function PublicProfile() {
               <>
                 <button
                   className="btn-outline btn-block"
-                  onClick={() => (setShowsMenu(false), setReporting({ kind: "profile", title: `le profil de @${handle}` }))}
+                  onClick={() => (setShowsMenu(false), report({ kind: "profile", title: `le profil de @${handle}` }))}
                 >
                   <Flag size={18} aria-hidden /> Signaler le profil
                 </button>
                 <button
                   className="btn-outline btn-block"
-                  onClick={() => (setShowsMenu(false), setReporting({ kind: "handle", title: `le pseudo @${handle}` }))}
+                  onClick={() => (setShowsMenu(false), report({ kind: "handle", title: `le pseudo @${handle}` }))}
                 >
                   <AtSign size={18} aria-hidden /> Signaler le pseudo
                 </button>
-                <button className="btn-outline btn-block" style={{ color: "var(--wish)" }} onClick={() => (setShowsMenu(false), setConfirmsBlock(true))}>
+                <button className="btn-outline btn-block" style={{ color: "var(--wish)" }} onClick={() => (setShowsMenu(false), requireAccount(`Connecte-toi pour bloquer @${handle}.`) && setConfirmsBlock(true))}>
                   <Hand size={18} aria-hidden /> Bloquer @{handle}
                 </button>
               </>

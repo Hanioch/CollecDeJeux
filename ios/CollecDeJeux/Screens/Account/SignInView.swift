@@ -1,8 +1,10 @@
 import AuthenticationServices
 import SwiftUI
 
-/// Connexion ou création de compte, avec Apple ou par e-mail.
+/// Connexion ou création de compte, avec Apple ou par e-mail. S'ouvre par-dessus l'app du visiteur.
 struct SignInView: View {
+    /// Ce que le visiteur voulait faire ; vide quand il a demandé lui-même à se connecter.
+    var reason: String? = nil
     private enum Mode: Hashable { case signIn, register }
     private enum Field { case email, password }
 
@@ -14,6 +16,8 @@ struct SignInView: View {
     @State private var submission = Submission()
     @State private var nonce = ""
     @State private var showsReset = false
+    /// Adresse à confirmer : l'écran demande alors le code reçu par e-mail.
+    @State private var verifying: String?
     @FocusState private var focus: Field?
     @ScaledMetric private var appleHeight: CGFloat = 48
 
@@ -24,14 +28,26 @@ struct SignInView: View {
     private var actionTitle: String { mode == .signIn ? "Me connecter" : "Créer mon compte" }
 
     var body: some View {
+        Group {
+            if let verifying {
+                VerifyEmailView(email: verifying) { self.verifying = nil }
+            } else {
+                form
+            }
+        }
+        .presentationBackground(Color.background)
+        .presentationDragIndicator(.visible)
+    }
+
+    private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Collessio").textStyle(.screenTitle).accessibilityAddTraits(.isHeader)
-                    Text("Tes jeux, tes envies et les sorties à venir, au même endroit.")
+                    Text(reason.flatMap { $0.isEmpty ? nil : $0 } ?? "Tes jeux, tes envies et les sorties à venir, au même endroit.")
                         .textStyle(.body, color: .textSecondary)
                 }
-                .padding(.top, 40)
+                .padding(.top, 28)
                 .padding(.bottom, 8)
 
                 SignInWithAppleButton(.continue, onRequest: prepareApple, onCompletion: finishApple)
@@ -76,12 +92,14 @@ struct SignInView: View {
                         .buttonStyle(LinkButtonStyle())
                         .frame(maxWidth: .infinity)
                 }
+                Button("Continuer sans compte") { session.signInReason = nil }
+                    .buttonStyle(LinkButtonStyle())
+                    .frame(maxWidth: .infinity)
             }
             .padding(Spacing.gutter)
         }
         .scrollDismissesKeyboard(.interactively)
         .flatScroll()
-        .coversStatusBar()
         .onChange(of: mode) { submission.error = nil }
         .sheet(isPresented: $showsReset) { PasswordResetView(email: email) }
     }
@@ -89,10 +107,16 @@ struct SignInView: View {
     private func send() {
         guard canSend else { return }
         submission.run {
-            switch mode {
-            case .signIn: try await session.signIn(email: email, password: password)
-            case .register:
-                try await session.register(email: email, password: password, handle: Handle.normalize(handle))
+            do {
+                switch mode {
+                case .signIn: try await session.signIn(email: email, password: password)
+                case .register:
+                    try await session.register(email: email, password: password, handle: Handle.normalize(handle))
+                    verifying = session.clean(email)
+                }
+            } catch APIError.emailUnverified {
+                // Bon mot de passe, adresse jamais confirmée : un code vient de partir.
+                verifying = session.clean(email)
             }
         }
     }
@@ -123,4 +147,61 @@ struct SignInView: View {
     private static let appleFailure = APIError.rejected(
         "La connexion avec Apple n'a pas abouti. Vérifie ton compte Apple dans Réglages, ou utilise ton e-mail."
     )
+}
+
+/// Code reçu par e-mail à l'inscription : il confirme l'adresse et ouvre la session.
+private struct VerifyEmailView: View {
+    let email: String
+    let back: () -> Void
+    @Environment(Session.self) private var session
+    @State private var code = ""
+    @State private var notice: String?
+    @State private var submission = Submission()
+
+    private var canSend: Bool { !submission.isSending && code.filter(\.isNumber).count == 8 }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Confirme ton adresse").textStyle(.title).accessibilityAddTraits(.isHeader)
+                Text("On t'a envoyé un code à 8 chiffres à \(email). Il est valable 15 minutes. Pense à regarder dans les indésirables.")
+                    .textStyle(.body, color: .textSecondary)
+                FormField(label: "Code reçu") {
+                    TextField("", text: $code)
+                        .keyboardType(.numberPad)
+                        .textContentType(.oneTimeCode)
+                        .submitLabel(.go)
+                        .onSubmit(send)
+                }
+                if let error = submission.error {
+                    Text(error).textStyle(.body, color: .wish)
+                } else if let notice {
+                    Text(notice).textStyle(.caption, color: .textSecondary)
+                }
+                Button("Confirmer", action: send)
+                    .buttonStyle(FilledButtonStyle())
+                    .disabled(!canSend)
+                Button("Renvoyer le code") {
+                    submission.run {
+                        try await session.resendVerification(email: email)
+                        notice = "Un nouveau code est parti, s'il s'est écoulé plus d'une minute depuis le précédent."
+                    }
+                }
+                .buttonStyle(LinkButtonStyle())
+                .frame(maxWidth: .infinity)
+                Button("Retour", action: back)
+                    .buttonStyle(LinkButtonStyle())
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(Spacing.gutter)
+            .padding(.top, 28)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .flatScroll()
+    }
+
+    private func send() {
+        guard canSend else { return }
+        submission.run { try await session.verify(email: email, code: code) }
+    }
 }

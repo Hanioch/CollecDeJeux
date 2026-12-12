@@ -62,6 +62,11 @@ class LoginView(views.LoginView):
         return with_cookie(super().post(request, *args, **kwargs))
 
 
+class VerifyView(views.VerifyView):
+    def post(self, request):
+        return with_cookie(super().post(request))
+
+
 class ResetConfirmView(views.ResetConfirmView):
     def post(self, request):
         return with_cookie(super().post(request))

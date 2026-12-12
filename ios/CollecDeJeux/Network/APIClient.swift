@@ -71,8 +71,8 @@ actor APIClient {
             request.httpBody = try Self.encoder.encode(body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        guard signed else { return try await perform(request) }
-        guard let current = tokens else { throw APIError.signedOut }
+        // Sans compte, la requête part quand même : le catalogue est public, le reste répond 401.
+        guard signed, let current = tokens else { return try await perform(request) }
         do {
             return try await perform(request, access: current.access)
         } catch APIError.signedOut {

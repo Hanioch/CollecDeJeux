@@ -6,6 +6,7 @@ import { Back } from "../components/Back";
 import { EmptyState, GameLink } from "../components/GameList";
 import { Cover, Dialog, LoadFailure, Loading, Segmented } from "../components/ui";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { Batch } from "../lib/batch";
 import { useFollows, useToggleFollow } from "../lib/follows";
 import { useCollection, useSaveItems } from "../lib/library";
@@ -23,6 +24,7 @@ export function Catalog({ kind }: { kind: "studio" | "licence" }) {
   });
   const collection = useCollection();
   const save = useSaveItems();
+  const { state, requireAccount } = useAuth();
   const [selection, setSelection] = useState<Set<number>>(new Set());
   const [showsBatch, setShowsBatch] = useState(false);
 
@@ -40,6 +42,7 @@ export function Catalog({ kind }: { kind: "studio" | "licence" }) {
   const role = answer && roleLabel(answer);
   const games = answer?.games ?? [];
   const toggle = (game: Game) =>
+    requireAccount("Connecte-toi pour ajouter ces jeux à ta collection.") &&
     setSelection((old) => {
       const next = new Set(old);
       if (!next.delete(game.id)) next.add(game.id);
@@ -59,7 +62,7 @@ export function Catalog({ kind }: { kind: "studio" | "licence" }) {
         )}
         {page.error || collection.error ? (
           <LoadFailure message={(page.error ?? collection.error)!.message} retry={() => (page.refetch(), collection.refetch())} />
-        ) : !answer || !collection.data ? (
+        ) : !answer || (state === "signedIn" && !collection.data) ? (
           <Loading />
         ) : games.length === 0 ? (
           <EmptyState title="Aucun jeu" message="IGDB ne liste pas encore de jeu ici." />
@@ -131,14 +134,18 @@ function roleLabel(answer: Answer) {
 function FollowButton({ company }: { company: Company }) {
   const follows = useFollows();
   const toggle = useToggleFollow();
+  const { state, requireAccount } = useAuth();
   const isOn = follows.data?.companies.some((c) => c.id === company.id) ?? false;
   return (
     <button
       className={`follow-btn${isOn ? " on" : ""}`}
-      disabled={!follows.data || toggle.isPending}
+      disabled={(state === "signedIn" && !follows.data) || toggle.isPending}
       aria-pressed={isOn}
       aria-label={`Suivre ${company.name}`}
-      onClick={() => toggle.mutate({ kind: "companies", item: company, on: !isOn })}
+      onClick={() =>
+        requireAccount(`Connecte-toi pour suivre ${company.name} et voir ses sorties dans ton Planning.`) &&
+        toggle.mutate({ kind: "companies", item: company, on: !isOn })
+      }
     >
       {isOn ? <Check size={18} aria-hidden /> : <Plus size={18} aria-hidden />} {isOn ? "Suivi" : "Suivre"}
     </button>

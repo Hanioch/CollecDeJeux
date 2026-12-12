@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSignedIn } from "./auth";
 import { api } from "./api";
 import type { Company, Platform } from "./types";
 
@@ -6,7 +7,7 @@ type Follows = { companies: Company[]; platforms: Platform[] };
 
 /** Studios et consoles suivis : ils alimentent le planning. */
 export function useFollows() {
-  return useQuery({ queryKey: ["follows"], queryFn: () => api<Follows>("follows") });
+  return useQuery({ queryKey: ["follows"], queryFn: () => api<Follows>("follows"), enabled: useSignedIn() });
 }
 
 export function useToggleFollow() {

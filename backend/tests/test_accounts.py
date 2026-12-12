@@ -29,6 +29,19 @@ def post(api, path, **data):
     return api.post(URL + path, data, format="json")
 
 
+def last_code():
+    return re.search(r"\d{8}", mail.outbox[-1].body).group()
+
+
+def register(api, email, prefix="auth/"):
+    """Inscription puis code reçu par e-mail : renvoie les jetons."""
+    created = post(api, prefix + "register", email=email, password=PASSWORD)
+    assert created.status_code == 201 and created.data["verification_required"] and "access" not in created.data
+    verified = post(api, prefix + "verify", email=email, code=last_code())
+    assert verified.status_code == 200
+    return verified
+
+
 def me(access):
     client = APIClient()
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
@@ -36,8 +49,7 @@ def me(access):
 
 
 def test_register_login_refresh_logout(api):
-    created = post(api, "auth/register", email="New@Example.com", password=PASSWORD)
-    assert created.status_code == 201
+    created = register(api, "New@Example.com")
     assert me(created.data["access"]).data["email"] == "new@example.com"
     assert post(api, "auth/register", email="new@example.COM", password=PASSWORD).status_code == 400
     assert post(api, "auth/login", email="NEW@example.com", password="faux").status_code == 401
@@ -50,8 +62,44 @@ def test_register_login_refresh_logout(api):
 
 def test_weak_password_and_anonymous(api):
     assert post(api, "auth/register", email="x@example.com", password="12345678").status_code == 400
-    for path in ("me", "collection", "genres", "games/1", "planning"):
+    for path in ("me", "collection", "wishlist", "reviews", "stats", "follows", "planning"):
         assert api.get(URL + path).status_code == 401
+    # Le catalogue se consulte sans compte.
+    assert api.get(URL + "genres").status_code == 200
+
+
+def test_email_verification(api):
+    assert post(api, "auth/register", email="new@example.com", password=PASSWORD).status_code == 201
+    assert len(mail.outbox) == 1 and "confirmation" in mail.outbox[0].subject
+    first = last_code()
+    # Pas de connexion tant que l'adresse n'est pas confirmée ; le code n'est pas renvoyé dans la minute.
+    login = post(api, "auth/login", email="new@example.com", password=PASSWORD)
+    assert login.status_code == 403 and login.data["code"] == "email_unverified"
+    assert len(mail.outbox) == 1
+    assert post(api, "auth/verify", email="new@example.com", code="00000000").status_code == 400
+    assert post(api, "auth/verify", email="new@example.com", code=first).status_code == 200
+    assert User.objects.get().email_verified
+    assert post(api, "auth/login", email="new@example.com", password=PASSWORD).status_code == 200
+    assert post(api, "auth/verify/resend", email="new@example.com").status_code == 204
+    assert len(mail.outbox) == 1
+
+
+def test_password_reset_verifies_email(api):
+    post(api, "auth/register", email="new@example.com", password=PASSWORD)
+    post(api, "auth/password-reset", email="new@example.com")
+    confirm = {"email": "new@example.com", "password": "autre-phrase-solide-9", "code": last_code()}
+    assert post(api, "auth/password-reset/confirm", **confirm).status_code == 200
+    assert User.objects.get().email_verified
+
+
+def test_unverified_signups_are_purged(db):
+    from accounts.services import purge_unverified
+
+    User.objects.create_user("old@example.com", PASSWORD, date_joined=timezone.now() - timedelta(days=8))
+    User.objects.create_user("new@example.com", PASSWORD)
+    User.objects.create_user("kept@example.com", PASSWORD, email_verified=True, date_joined=timezone.now() - timedelta(days=30))
+    assert purge_unverified() == 1
+    assert set(User.objects.values_list("email", flat=True)) == {"new@example.com", "kept@example.com"}
 
 
 def test_login_is_throttled(api):
@@ -69,7 +117,7 @@ def test_profile(client):
 def test_delete_account_removes_data_and_tokens(api):
     from catalog.models import Game, Platform
 
-    data = post(api, "auth/register", email="new@example.com", password=PASSWORD).data
+    data = register(api, "new@example.com").data
     user = User.objects.get()
     CollectionItem.objects.create(
         user=user, game=Game.objects.create(pk=1, name="J"), platform=Platform.objects.create(pk=1, name="P")
@@ -83,7 +131,8 @@ def test_delete_account_removes_data_and_tokens(api):
 
 
 def test_password_reset(api):
-    old = post(api, "auth/register", email="new@example.com", password=PASSWORD).data
+    old = register(api, "new@example.com").data
+    mail.outbox.clear()
     assert post(api, "auth/password-reset", email="inconnu@example.com").status_code == 204
     assert not mail.outbox
     post(api, "auth/password-reset", email="NEW@example.com")

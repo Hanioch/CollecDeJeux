@@ -24,6 +24,7 @@ def exception_handler(error, context):
     elif isinstance(error, GameNotFound):
         error = UnknownGame()
     response = drf_handler(error, context)
-    if response is not None and isinstance(error, CatalogUnavailable):
+    # Codes que les apps reconnaissent pour afficher le bon écran.
+    if response is not None and (isinstance(error, CatalogUnavailable) or getattr(error, "expose_code", False)):
         response.data["code"] = error.default_code
     return response

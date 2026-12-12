@@ -36,7 +36,7 @@ function Row({ to, children }: { to: string; children: ReactNode }) {
 
 export function Settings() {
   const me = useMe();
-  const { signOut } = useAuth();
+  const { state, signOut } = useAuth();
   const [confirms, setConfirms] = useState<"signOut" | "delete" | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,6 +52,24 @@ export function Settings() {
       setBusy(false);
     }
   };
+
+  if (state !== "signedIn") {
+    return (
+      <Page title="Réglages" fallback="/nouveautes">
+        <div className="stack" style={{ gap: 6, marginBottom: 16 }}>
+          <span className="caption secondary">Compte</span>
+          <span className="secondary">Tu navigues sans compte. Connecte-toi pour garder ta collection, tes envies et tes avis.</span>
+        </div>
+        <Link className="btn-filled btn-block" to="/connexion" state={{ from: "/reglages" }}>
+          Se connecter
+        </Link>
+        <Link className="btn-outline btn-block" to="/inscription" state={{ from: "/reglages" }} style={{ marginTop: 10, marginBottom: 16 }}>
+          Créer un compte
+        </Link>
+        <Row to="/reglages/a-propos">À propos</Row>
+      </Page>
+    );
+  }
 
   return (
     <Page title="Réglages" fallback="/collection">

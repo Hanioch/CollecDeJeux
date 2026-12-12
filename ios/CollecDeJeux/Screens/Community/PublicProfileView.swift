@@ -84,12 +84,14 @@ struct PublicProfileView: View {
             }
             if !isMine {
                 Button("Signaler le profil", systemImage: "flag") {
-                    reporting = ReportTarget(handle: handle, kind: .profile, title: "le profil de @\(handle)")
+                    report(ReportTarget(handle: handle, kind: .profile, title: "le profil de @\(handle)"))
                 }
                 Button("Signaler le pseudo", systemImage: "at") {
-                    reporting = ReportTarget(handle: handle, kind: .handle, title: "le pseudo @\(handle)")
+                    report(ReportTarget(handle: handle, kind: .handle, title: "le pseudo @\(handle)"))
                 }
-                Button("Bloquer @\(handle)", systemImage: "hand.raised", role: .destructive) { confirmsBlock = true }
+                Button("Bloquer @\(handle)", systemImage: "hand.raised", role: .destructive) {
+                    if session.requireAccount("Connecte-toi pour bloquer @\(handle).") { confirmsBlock = true }
+                }
             }
         } label: {
             Image(systemName: "ellipsis.circle")
@@ -250,9 +252,14 @@ struct PublicProfileView: View {
     @ViewBuilder private func reportButton(_ kind: ReportKind, _ id: UUID, _ title: String) -> some View {
         if !isMine {
             Button("Signaler", systemImage: "flag") {
-                reporting = ReportTarget(handle: handle, kind: kind, objectID: id, title: title)
+                report(ReportTarget(handle: handle, kind: kind, objectID: id, title: title))
             }
         }
+    }
+
+    /// Un signalement vient toujours d'un compte.
+    private func report(_ target: ReportTarget) {
+        if session.requireAccount("Connecte-toi pour signaler un contenu.") { reporting = target }
     }
 
     private func load() async {

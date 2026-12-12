@@ -6,8 +6,13 @@ extension APIClientTests {
     private nonisolated static let tokens = #"{"access":"a","refresh":"b"}"#
 
     @Test func newAccountsAreWelcomed() async throws {
-        let byEmail = Session(api: client { _ in (201, Self.tokens) })
+        // L'inscription n'ouvre pas de session : le code reçu par e-mail le fait.
+        let byEmail = Session(api: client { request in
+            request.url!.path().hasSuffix("verify") ? (200, Self.tokens) : (201, #"{"verification_required":true}"#)
+        })
         try await byEmail.register(email: "a@b.c", password: "x", handle: "abc")
+        #expect(byEmail.state != .welcome && store.load()?.refresh == "r1")
+        try await byEmail.verify(email: "a@b.c", code: "1234 5678")
         #expect(byEmail.state == .welcome)
         byEmail.finishWelcome()
         #expect(byEmail.state == .signedIn)
@@ -20,7 +25,23 @@ extension APIClientTests {
         #expect(knownApple.state == .signedIn)
     }
 
-    @Test func appleRefusalAndConflictAreExplained() async {
+    @Test func unverifiedLoginAsksForTheCode() async {
+        let session = Session(api: client { _ in (403, #"{"detail":"Confirme ton adresse.","code":"email_unverified"}"#) })
+        await #expect(throws: APIError.emailUnverified) { try await session.signIn(email: "a@b.c", password: "x") }
+    }
+
+    @Test func guestsBrowseAndAreAskedToSignIn() async throws {
+        let guest = Session(api: client { request in
+            (request.value(forHTTPHeaderField: "Authorization") == nil ? 200 : 500, "[]")
+        })
+        await guest.api.setTokens(nil)
+        await guest.start()
+        #expect(guest.isGuest && !guest.requireAccount("Raison") && guest.signInReason == "Raison")
+        // Sans compte, le catalogue répond quand même, sans jeton.
+        try await guest.api.send("GET", "genres")
+    }
+
+        @Test func appleRefusalAndConflictAreExplained() async {
         let refused = Session(api: client { _ in (401, "{}") })
         await #expect(throws: APIError.rejected("Apple n'a pas pu confirmer ton identité. Réessaie.")) {
             try await refused.signInWithApple(token: "t", nonce: "n")

@@ -426,3 +426,26 @@ textarea.input { padding: 12px 14px; min-height: 140px; resize: vertical; }
 .selection-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .selection-bar .btn-filled { display: inline-flex; align-items: center; gap: 8px; }
 .btn-filled:disabled { opacity: 0.45; cursor: default; }
+
+/* Écran réservé aux comptes, vu par un visiteur. */
+.account-only {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  max-width: 24rem;
+  margin: 48px auto 0;
+}
+.account-only p {
+  margin: 0;
+}
+.account-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--collection) 14%, transparent);
+  color: var(--collection);
+}

@@ -30,33 +30,19 @@ struct SettingsView: View {
         Screen("Réglages", isPushed: true) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if !profile.email.isEmpty {
-                        VStack(alignment: .leading, spacing: 2) {
+                    if session.isGuest {
+                        VStack(alignment: .leading, spacing: 12) {
                             Text("Compte").textStyle(.caption, color: .textSecondary)
-                            Text(profile.email).textStyle(.headline)
-                            if let handle = profile.handle {
-                                Text("@\(handle)").textStyle(.body, color: .textSecondary)
-                            }
+                            Text("Tu navigues sans compte. Connecte-toi pour garder ta collection, tes envies et tes avis.")
+                                .textStyle(.body, color: .textSecondary)
+                            Button("Se connecter ou créer un compte") { session.signInReason = "" }
+                                .buttonStyle(FilledButtonStyle())
                         }
                         .padding(.bottom, 16)
-                        .accessibilityElement(children: .combine)
+                        link("À propos", .about)
+                    } else {
+                        account
                     }
-                    link("Profil et confidentialité", .publicProfile)
-                    link("Genres favoris", .genres)
-                    link("Studios et consoles suivis", .follows)
-                    link("À propos", .about)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Button("Me déconnecter") { confirmsSignOut = true }
-                            .buttonStyle(LinkButtonStyle())
-                        Button("Supprimer mon compte") { confirmsDeletion = true }
-                            .font(TextStyle.headline.font)
-                            .foregroundStyle(Color.wish)
-                            .frame(minHeight: Spacing.touchTarget)
-                        if let error = submission.error { Text(error).textStyle(.body, color: .wish) }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(submission.isSending)
-                    .padding(.top, 24)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Spacing.gutter)
@@ -79,6 +65,36 @@ struct SettingsView: View {
         } message: {
             Text("Ta collection, tes envies, tes avis, tes tier lists et ton profil public seront effacés définitivement.")
         }
+    }
+
+    @ViewBuilder private var account: some View {
+            if !profile.email.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Compte").textStyle(.caption, color: .textSecondary)
+                    Text(profile.email).textStyle(.headline)
+                    if let handle = profile.handle {
+                        Text("@\(handle)").textStyle(.body, color: .textSecondary)
+                    }
+                }
+                .padding(.bottom, 16)
+                .accessibilityElement(children: .combine)
+            }
+            link("Profil et confidentialité", .publicProfile)
+            link("Genres favoris", .genres)
+            link("Studios et consoles suivis", .follows)
+            link("À propos", .about)
+            VStack(alignment: .leading, spacing: 4) {
+                Button("Me déconnecter") { confirmsSignOut = true }
+                    .buttonStyle(LinkButtonStyle())
+                Button("Supprimer mon compte") { confirmsDeletion = true }
+                    .font(TextStyle.headline.font)
+                    .foregroundStyle(Color.wish)
+                    .frame(minHeight: Spacing.touchTarget)
+                if let error = submission.error { Text(error).textStyle(.body, color: .wish) }
+            }
+            .buttonStyle(.plain)
+            .disabled(submission.isSending)
+            .padding(.top, 24)
     }
 
     private func link(_ title: String, _ route: AppRoute) -> some View {

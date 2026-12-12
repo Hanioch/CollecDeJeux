@@ -55,6 +55,7 @@ final class Profile {
     }
 
     func load() async {
+        guard await api.isSignedIn else { return }
         loadError = nil
         do {
             apply(try await store.get("me", from: api))

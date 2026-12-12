@@ -37,6 +37,7 @@ struct MainTabs: View {
     /// Profil ouvert depuis un lien (`…/u/pseudo`).
     @State private var linkedProfile: UserRoute?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(Session.self) private var session
     private let api: APIClient
 
     /// Créée à chaque connexion : la collection d'un compte ne reste pas pour le suivant.
@@ -89,6 +90,9 @@ struct MainTabs: View {
             .environment(follows)
             .environment(profile)
         }
+        .sheet(isPresented: Binding { session.signInReason != nil } set: { if !$0 { session.signInReason = nil } }) {
+            SignInView(reason: session.signInReason)
+        }
         .alert("Action impossible", isPresented: Binding { failure != nil } set: { if !$0 { library.error = nil; follows.error = nil } }) {
             Button("OK") {}
         } message: {
@@ -101,10 +105,19 @@ struct MainTabs: View {
     @ViewBuilder private func root(_ tab: AppTab) -> some View {
         switch tab {
         case .search: SearchView(api: api)
-        case .collection: CollectionView(api: api)
-        case .planning: PlanningView(api: api)
         case .news: NewsView(api: api)
-        case .reviews: ReviewsView(api: api)
+        case .collection:
+            AccountOnly(tab.title, icon: tab.icon, api: api, message: "Range tes jeux comme sur une étagère, avec tes envies et tes statistiques.") {
+                CollectionView(api: api)
+            }
+        case .planning:
+            AccountOnly(tab.title, icon: tab.icon, api: api, message: "Suis tes consoles et tes studios préférés pour voir leurs prochaines sorties ici.") {
+                PlanningView(api: api)
+            }
+        case .reviews:
+            AccountOnly(tab.title, icon: tab.icon, api: api, message: "Note tes jeux, range ton Top 10 et crée tes tier lists.") {
+                ReviewsView(api: api)
+            }
         }
     }
 }

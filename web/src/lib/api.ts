@@ -5,11 +5,14 @@ const BASE = "/api/v1/";
 export class ApiError extends Error {
   status: number;
   fields: Record<string, string>;
+  /** Code du serveur, quand il en donne un (« email_unverified »…). */
+  code: string;
 
-  constructor(status: number, message: string, fields: Record<string, string> = {}) {
+  constructor(status: number, message: string, fields: Record<string, string> = {}, code = "") {
     super(message);
     this.status = status;
     this.fields = fields;
+    this.code = code;
   }
 }
 
@@ -59,7 +62,8 @@ async function errorFrom(response: Response): Promise<ApiError> {
   if (response.status === 429) message = "Trop d'essais. Réessaie dans une minute.";
   if (response.status === 401 && !message) message = "Session expirée. Reconnecte-toi.";
   if (!message) message = response.status >= 500 ? "Le serveur ne répond pas. Réessaie plus tard." : "Action impossible.";
-  return new ApiError(response.status, message, fields);
+  const code = body && typeof body === "object" && typeof (body as { code?: unknown }).code === "string" ? (body as { code: string }).code : "";
+  return new ApiError(response.status, message, fields, code);
 }
 
 export async function api<T = unknown>(

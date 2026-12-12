@@ -1,13 +1,20 @@
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.views import APIView
+from rest_framework.views import APIView as BaseAPIView
 
 from . import lists
 from .models import Franchise, Genre, Platform
 from .serializers import CompanySerializer, GameDetailSerializer, GameSerializer, NewsGameSerializer, PlatformSerializer, translated
 from .services import get_game
 from .translations import THEMES_FR
+
+
+class APIView(BaseAPIView):
+    """Le catalogue se consulte sans compte : visiteurs du site et de l'app."""
+
+    permission_classes = [AllowAny]
 
 
 def integer(request, name, default=None, maximum=2**31 - 1):
@@ -96,7 +103,12 @@ class NewsView(APIView):
         period = request.query_params.get("period", "recent")
         if period not in ("recent", "upcoming"):
             raise ValidationError({"period": ["Valeurs possibles : recent, upcoming."]})
-        genres = Genre.objects.filter(userprofile__user=request.user).values_list("pk", flat=True)
+        # Sans compte : toutes les sorties, sans filtre de genres.
+        genres = (
+            Genre.objects.filter(userprofile__user=request.user).values_list("pk", flat=True)
+            if request.user.is_authenticated
+            else []
+        )
         return paged(
             lists.news(list(genres), integer(request, "platform"), period == "upcoming", page_number(request)),
             NewsGameSerializer,

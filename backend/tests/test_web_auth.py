@@ -1,4 +1,7 @@
+import re
+
 import pytest
+from django.core import mail
 from rest_framework.test import APIClient
 
 from accounts.web import COOKIE, PATH
@@ -6,6 +9,14 @@ from accounts.web import COOKIE, PATH
 pytestmark = pytest.mark.django_db
 PASSWORD = "mot-de-passe-solide-1"
 URL = "/api/v1/auth/web/"
+
+
+def register(api, email="web@example.com"):
+    """Inscription, puis le code reçu par e-mail ouvre la session."""
+    created = api.post(URL + "register", {"email": email, "password": PASSWORD}, format="json")
+    assert created.status_code == 201 and COOKIE not in created.cookies
+    code = re.search(r"\d{8}", mail.outbox[-1].body).group()
+    return api.post(URL + "verify", {"email": email, "code": code}, format="json")
 
 
 def me(access):
@@ -16,8 +27,8 @@ def me(access):
 
 def test_web_session_keeps_refresh_token_in_cookie():
     api = APIClient()
-    created = api.post(URL + "register", {"email": "web@example.com", "password": PASSWORD}, format="json")
-    assert created.status_code == 201
+    created = register(api)
+    assert created.status_code == 200
     assert "refresh" not in created.data
     cookie = created.cookies[COOKIE]
     assert cookie["httponly"] and cookie["samesite"] == "Strict" and cookie["path"] == PATH
@@ -36,7 +47,7 @@ def test_web_session_keeps_refresh_token_in_cookie():
 
 def test_web_login_and_missing_cookie():
     api = APIClient()
-    api.post(URL + "register", {"email": "web@example.com", "password": PASSWORD}, format="json")
+    register(api)
     fresh = APIClient()
     assert fresh.post(URL + "refresh", format="json").status_code == 401
     assert fresh.post(URL + "login", {"email": "web@example.com", "password": "faux"}, format="json").status_code == 401
@@ -49,7 +60,7 @@ def test_public_profile_opens_in_web_app_when_signed_in(client):
     from accounts.web import SIGNED_IN
 
     api = APIClient()
-    created = api.post(URL + "register", {"email": "web@example.com", "password": PASSWORD}, format="json")
+    created = register(api)
     marker = created.cookies[SIGNED_IN]
     assert marker["httponly"] and marker["samesite"] == "Lax" and marker["path"] == "/"
 

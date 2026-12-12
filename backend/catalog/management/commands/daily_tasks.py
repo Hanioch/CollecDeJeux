@@ -1,6 +1,7 @@
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
+from accounts.services import purge_unverified
 from catalog.igdb import IgdbError
 from catalog.services import sync_references
 from catalog.upcoming import refresh_followed
@@ -11,6 +12,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         call_command("flushexpiredtokens")
+        if purged := purge_unverified():
+            self.stdout.write(f"Inscriptions jamais confirmées supprimées : {purged}")
         try:
             missing = sync_references()
             result = refresh_followed()

@@ -16,6 +16,18 @@ final class Session {
     }
 
     private(set) var state = State.loading
+    /// Raison de la demande de connexion montrée au visiteur, ou nil quand la fenêtre est fermée.
+    var signInReason: String?
+
+    /// Visiteur sans compte : le catalogue reste ouvert, le reste demande de se connecter.
+    var isGuest: Bool { state == .signedOut }
+
+    /// Connecté : vrai. Visiteur : ouvre la fenêtre de connexion avec cette raison et renvoie faux.
+    func requireAccount(_ reason: String) -> Bool {
+        guard isGuest else { return true }
+        signInReason = reason
+        return false
+    }
     let api: APIClient
     let store: OfflineStore
 
@@ -42,10 +54,20 @@ final class Session {
         )
     }
 
+    /// Pas encore de session : l'app demande ensuite le code reçu par e-mail (`verify`).
     func register(email: String, password: String, handle: String) async throws {
-        try await authenticate(
-            "auth/register", ["email": clean(email), "password": password, "handle": handle], isNew: true
+        try await api.send(
+            "POST", "auth/register", body: ["email": clean(email), "password": password, "handle": handle], signed: false
         )
+    }
+
+    /// Code reçu à l'inscription : confirme l'adresse et ouvre la session.
+    func verify(email: String, code: String) async throws {
+        try await authenticate("auth/verify", ["email": clean(email), "code": code.filter(\.isNumber)], isNew: true)
+    }
+
+    func resendVerification(email: String) async throws {
+        try await api.send("POST", "auth/verify/resend", body: ["email": clean(email)], signed: false)
     }
 
     /// `nonce` est la valeur brute ; Apple a reçu `Self.hash(nonce)`.
@@ -95,6 +117,7 @@ final class Session {
             let answer: Answer = try APIClient.decode(await api.send("POST", path, body: body, signed: false))
             await api.setTokens(Tokens(access: answer.access, refresh: answer.refresh))
             await openStore()
+            signInReason = nil
             state = isNew || answer.created == true ? .welcome : .signedIn
         } catch APIError.signedOut where refusal != nil {
             throw APIError.rejected(refusal!)
@@ -106,8 +129,8 @@ final class Session {
         store.open(for: await api.accountID ?? "")
     }
 
-    private func clean(_ email: String) -> String {
-        email.trimmingCharacters(in: .whitespaces)
+    func clean(_ email: String) -> String {
+        email.trimmingCharacters(in: .whitespaces).lowercased()
     }
 
     static func hash(_ nonce: String) -> String {
