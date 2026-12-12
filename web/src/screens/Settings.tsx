@@ -447,7 +447,7 @@ export function ProfileSettings() {
             >
               J'accepte et je rends mon profil public
             </button>
-            <button className="btn-outline btn-block" onClick={() => setShowsRules(false)}>
+            <button className="btn-outline btn-block neutral" onClick={() => setShowsRules(false)}>
               Annuler
             </button>
           </div>

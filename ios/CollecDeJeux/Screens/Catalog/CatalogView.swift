@@ -70,7 +70,7 @@ struct CatalogView: View {
             } label: {
                 Label(isOn ? "Suivi" : "Suivre", systemImage: isOn ? "checkmark" : "plus")
                     .font(TextStyle.button.font)
-                    .foregroundStyle(isOn ? Color.onAccent : .collection)
+                    .foregroundStyle(isOn ? Color.onAccent : .review)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 8)
                     .frame(minHeight: Spacing.touchTarget)

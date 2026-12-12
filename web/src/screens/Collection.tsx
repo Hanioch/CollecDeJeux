@@ -227,7 +227,7 @@ export function Collection() {
             >
               Retirer
             </button>
-            <button className="btn-outline btn-block" onClick={() => setConfirmsRemoval(false)}>
+            <button className="btn-outline btn-block neutral" onClick={() => setConfirmsRemoval(false)}>
               Annuler
             </button>
           </div>

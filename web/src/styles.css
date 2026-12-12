@@ -122,7 +122,9 @@ img { display: block; }
 .btn-filled { background: var(--collection); color: var(--on-accent); }
 .btn-filled.wish { background: var(--wish); }
 .btn-filled.danger { background: var(--wish); color: var(--on-accent); }
-.btn-outline { background: var(--surface-raised); color: var(--text); }
+/* Bouton secondaire : texte jaune des avis sur fond sombre ; « Annuler » reste neutre. */
+.btn-outline { background: var(--surface-raised); color: var(--review); }
+.btn-outline.neutral { color: var(--text); }
 .btn-outline.wish { color: var(--wish); }
 .btn-block { width: 100%; }
 .link { color: var(--collection); font-weight: 700; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
@@ -302,7 +304,7 @@ textarea.input { padding: 12px 14px; min-height: 140px; resize: vertical; }
 @media (max-width: 899px) { .sticky-bar { bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom)); } }
 .follow-btn {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px;
-  border-radius: var(--radius-card); background: var(--surface-raised); color: var(--collection); font-weight: 700;
+  border-radius: var(--radius-card); background: var(--surface-raised); color: var(--review); font-weight: 700;
 }
 .follow-btn.on { background: var(--collection); color: var(--on-accent); }
 

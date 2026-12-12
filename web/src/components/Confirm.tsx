@@ -30,7 +30,7 @@ export function Confirm({
             {choice.label}
           </button>
         ))}
-        <button className="btn-outline btn-block" onClick={onClose}>
+        <button className="btn-outline btn-block neutral" onClick={onClose}>
           Annuler
         </button>
       </div>
