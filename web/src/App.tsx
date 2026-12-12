@@ -4,6 +4,7 @@ import { AccountOnly } from "./components/Account";
 import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
 import { useAuth } from "./lib/auth";
+import { useFreshVersion } from "./lib/update";
 import { Collection } from "./screens/Collection";
 import { Catalog } from "./screens/Catalog";
 import { Game } from "./screens/Game";
@@ -22,6 +23,7 @@ import { About, BlockedAccounts, FollowsSettings, GenresSettings, ProfileSetting
 
 export function App() {
   const { state } = useAuth();
+  useFreshVersion();
   if (state === "loading") return <Loading />;
   const guest = state === "signedOut";
 

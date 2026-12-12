@@ -62,6 +62,17 @@ class LoginView(views.LoginView):
         return with_cookie(super().post(request, *args, **kwargs))
 
 
+class LegacyResetConfirmView(views.ResetConfirmView):
+    """Ancienne étape unique (code + mot de passe, puis connexion) du site d'avant les étapes séparées.
+
+    Un onglet ouvert avant la mise à jour garde l'ancien code jusqu'au prochain rechargement :
+    sans cette route, il afficherait « Action impossible » alors que le code est bon.
+    """
+
+    def post(self, request):
+        return with_cookie(Response(views.tokens(self.reset(request))))
+
+
 class VerifyView(views.VerifyView):
     def post(self, request):
         return with_cookie(super().post(request))

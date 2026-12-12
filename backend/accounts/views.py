@@ -161,6 +161,11 @@ class ResetConfirmView(PublicView):
     serializer_class = ResetConfirmSerializer
 
     def post(self, request):
+        self.reset(request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def reset(self, request):
+        """Change le mot de passe et renvoie le compte."""
         data = self.read(request)
         check_password_strength(data["password"], User(email=data["email"]))
         user = services.user_for_reset_code(data["email"], data["code"])
@@ -172,7 +177,7 @@ class ResetConfirmView(PublicView):
             PasswordResetCode.objects.filter(user=user).delete()
             # Le code est arrivé dans sa boîte : l'adresse est la sienne.
             services.mark_verified(user)
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return user
 
 
 class MeView(RetrieveUpdateDestroyAPIView):

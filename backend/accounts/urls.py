@@ -20,4 +20,5 @@ urlpatterns = [
     path("auth/web/refresh", web.RefreshView.as_view()),
     path("auth/web/logout", web.LogoutView.as_view()),
     path("auth/web/verify", web.VerifyView.as_view()),
+    path("auth/web/password-reset/confirm", web.LegacyResetConfirmView.as_view()),
 ]

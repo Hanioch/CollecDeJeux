@@ -69,3 +69,16 @@ def test_public_profile_opens_in_web_app_when_signed_in(client):
     assert response.status_code == 302 and response["Location"] == "/app/u/luna"
 
     assert api.post(URL + "logout", format="json").cookies[SIGNED_IN].value == ""
+
+
+def test_reset_from_a_page_opened_before_the_update():
+    """Ancienne page : code et mot de passe ensemble, puis connexion directe."""
+    from accounts.models import User
+
+    User.objects.create_user("web@example.com", PASSWORD, email_verified=True)
+    api = APIClient()
+    api.post("/api/v1/auth/password-reset", {"email": "web@example.com"}, format="json")
+    code = re.search(r"\d{8}", mail.outbox[-1].body).group()
+    body = {"email": "web@example.com", "code": code, "password": "autre-phrase-solide-9"}
+    done = api.post(URL + "password-reset/confirm", body, format="json")
+    assert done.status_code == 200 and "access" in done.data and COOKIE in done.cookies
