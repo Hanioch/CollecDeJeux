@@ -84,7 +84,7 @@ extension APIClientTests {
 
     @Test func signInSavesTokensAndExplainsRefusal() async throws {
         let refused = Session(api: client { _ in (401, "{}") })
-        await #expect(throws: APIError.rejected("E-mail ou mot de passe incorrect.")) {
+        await #expect(throws: APIError.rejected("E-mail, pseudo ou mot de passe incorrect.")) {
             try await refused.signIn(email: "a@b.c", password: "x")
         }
         let session = Session(api: client { _ in (200, #"{"access":"a","refresh":"b"}"#) })

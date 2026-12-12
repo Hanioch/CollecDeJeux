@@ -26,8 +26,10 @@ extension APIClientTests {
     }
 
     @Test func unverifiedLoginAsksForTheCode() async {
-        let session = Session(api: client { _ in (403, #"{"detail":"Confirme ton adresse.","code":"email_unverified"}"#) })
-        await #expect(throws: APIError.emailUnverified) { try await session.signIn(email: "a@b.c", password: "x") }
+        let session = Session(api: client { _ in
+            (403, #"{"detail":"Confirme ton adresse.","code":"email_unverified","email":"a@b.c"}"#)
+        })
+        await #expect(throws: APIError.emailUnverified(email: "a@b.c")) { try await session.signIn(email: "pseudo", password: "x") }
     }
 
     @Test func guestsBrowseAndAreAskedToSignIn() async throws {
@@ -52,11 +54,15 @@ extension APIClientTests {
         #expect(Session.hash("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     }
 
-    @Test func passwordResetSignsIn() async throws {
-        let session = Session(api: client { request in request.url!.path().hasSuffix("confirm") ? (200, Self.tokens) : (204, "") })
+    @Test func passwordResetDoesNotSignIn() async throws {
+        let session = Session(api: client { _ in (204, "") })
+        await session.api.setTokens(nil)
+        await session.start()
         try await session.requestPasswordCode(email: "a@b.c")
+        try await session.checkPasswordCode(email: "a@b.c", code: "1234 5678")
         try await session.resetPassword(email: "a@b.c", code: "1234 5678", password: "x")
-        #expect(session.state == .signedIn && store.load()?.refresh == "b")
+        // Nouveau mot de passe, mais pas de session : l'app propose de se connecter.
+        #expect(session.isGuest && store.load() == nil)
     }
 
     @Test func wrongCodeIsExplained() async {

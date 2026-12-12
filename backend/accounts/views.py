@@ -17,6 +17,7 @@ from .serializers import (
     RefreshSerializer,
     RegisterSerializer,
     ResendSerializer,
+    ResetCheckSerializer,
     ResetConfirmSerializer,
     ResetRequestSerializer,
     VerifySerializer,
@@ -142,7 +143,21 @@ class ResetRequestView(PublicView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class ResetCheckView(PublicView):
+    """Étape 1 : le code est-il bon ? Il reste valable pour l'étape 2. Chaque essai compte."""
+
+    serializer_class = ResetCheckSerializer
+
+    def post(self, request):
+        data = self.read(request)
+        if not services.user_for_reset_code(data["email"], data["code"]):
+            raise ValidationError({"code": ["Code incorrect ou expiré."]})
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class ResetConfirmView(PublicView):
+    """Étape 2 : nouveau mot de passe. Pas de connexion : l'app propose ensuite de se connecter."""
+
     serializer_class = ResetConfirmSerializer
 
     def post(self, request):
@@ -157,7 +172,7 @@ class ResetConfirmView(PublicView):
             PasswordResetCode.objects.filter(user=user).delete()
             # Le code est arrivé dans sa boîte : l'adresse est la sienne.
             services.mark_verified(user)
-        return Response(tokens(user))
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class MeView(RetrieveUpdateDestroyAPIView):

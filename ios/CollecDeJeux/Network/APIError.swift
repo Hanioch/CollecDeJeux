@@ -7,7 +7,7 @@ nonisolated enum APIError: LocalizedError, Equatable {
     case catalogUnavailable
     case tooManyRequests
     /// Bon mot de passe, adresse pas encore confirmée : un code vient de partir par e-mail.
-    case emailUnverified
+    case emailUnverified(email: String)
     /// Messages du serveur, déjà en français.
     case rejected(String)
     case server
@@ -44,7 +44,9 @@ nonisolated enum APIError: LocalizedError, Equatable {
     init(status: Int, body: Data) {
         switch status {
         case 401: self = .signedOut
-        case 403 where Self.code(in: body) == "email_unverified": self = .emailUnverified
+        // L'adresse revient avec l'erreur : la personne a pu se connecter avec son pseudo.
+        case 403 where Self.field("code", in: body) == "email_unverified":
+            self = .emailUnverified(email: Self.field("email", in: body) ?? "")
         case 404: self = .notFound
         case 429: self = .tooManyRequests
         case 503: self = .catalogUnavailable
@@ -53,8 +55,8 @@ nonisolated enum APIError: LocalizedError, Equatable {
         }
     }
 
-    private static func code(in body: Data) -> String? {
-        (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["code"] as? String
+    private static func field(_ name: String, in body: Data) -> String? {
+        (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?[name] as? String
     }
 
     /// Premier texte d'une erreur Django : {"detail": "…"} ou {"champ": ["…"]}.

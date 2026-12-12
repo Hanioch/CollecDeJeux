@@ -50,7 +50,8 @@ final class Session {
 
     func signIn(email: String, password: String) async throws {
         try await authenticate(
-            "auth/login", ["email": clean(email), "password": password], refusal: "E-mail ou mot de passe incorrect."
+            // « email » reçoit aussi un pseudo : le serveur retrouve le compte.
+            "auth/login", ["email": clean(email), "password": password], refusal: "E-mail, pseudo ou mot de passe incorrect."
         )
     }
 
@@ -85,10 +86,18 @@ final class Session {
         try await api.send("POST", "auth/password-reset", body: ["email": clean(email)], signed: false)
     }
 
+    /// Étape 1 : le code est-il bon ? Il reste valable pour l'étape 2.
+    func checkPasswordCode(email: String, code: String) async throws {
+        try await api.send(
+            "POST", "auth/password-reset/check", body: ["email": clean(email), "code": code.filter(\.isNumber)], signed: false
+        )
+    }
+
+    /// Étape 2 : nouveau mot de passe. Pas de connexion : l'app propose ensuite de se connecter.
     func resetPassword(email: String, code: String, password: String) async throws {
-        try await authenticate(
-            "auth/password-reset/confirm",
-            ["email": clean(email), "code": code.filter(\.isNumber), "password": password]
+        try await api.send(
+            "POST", "auth/password-reset/confirm",
+            body: ["email": clean(email), "code": code.filter(\.isNumber), "password": password], signed: false
         )
     }
 

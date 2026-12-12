@@ -7,6 +7,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from django.core import mail
+from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -53,7 +54,7 @@ def test_register_login_refresh_logout(api):
     assert me(created.data["access"]).data["email"] == "new@example.com"
     assert post(api, "auth/register", email="new@example.COM", password=PASSWORD).status_code == 400
     refused = post(api, "auth/login", email="NEW@example.com", password="faux")
-    assert refused.status_code == 401 and refused.data["detail"] == "E-mail ou mot de passe incorrect."
+    assert refused.status_code == 401 and refused.data["detail"] == "E-mail, pseudo ou mot de passe incorrect."
     login = post(api, "auth/login", email="NEW@example.com", password=PASSWORD)
     refreshed = post(api, "auth/refresh", refresh=login.data["refresh"])
     assert me(refreshed.data["access"]).status_code == 200
@@ -89,7 +90,7 @@ def test_password_reset_verifies_email(api):
     post(api, "auth/register", email="new@example.com", password=PASSWORD)
     post(api, "auth/password-reset", email="new@example.com")
     confirm = {"email": "new@example.com", "password": "autre-phrase-solide-9", "code": last_code()}
-    assert post(api, "auth/password-reset/confirm", **confirm).status_code == 200
+    assert post(api, "auth/password-reset/confirm", **confirm).status_code == 204
     assert User.objects.get().email_verified
 
 
@@ -101,6 +102,21 @@ def test_unverified_signups_are_purged(db):
     User.objects.create_user("kept@example.com", PASSWORD, email_verified=True, date_joined=timezone.now() - timedelta(days=30))
     assert purge_unverified() == 1
     assert set(User.objects.values_list("email", flat=True)) == {"new@example.com", "kept@example.com"}
+
+
+def test_login_with_handle(api, user):
+    user.handle = "luna.k"
+    user.save(update_fields=["handle"])
+    for login in ("luna.k", "@Luna.K", " LUNA.K "):
+        assert post(api, "auth/login", email=login, password=PASSWORD).status_code == 200
+    assert post(api, "auth/login", email="luna.k", password="faux").status_code == 401
+    assert post(api, "auth/login", email="inconnu", password=PASSWORD).status_code == 401
+
+
+def test_unverified_login_by_handle_gives_the_email(api):
+    post(api, "auth/register", email="new@example.com", password=PASSWORD, handle="nouveau")
+    refused = post(api, "auth/login", email="nouveau", password=PASSWORD)
+    assert refused.status_code == 403 and refused.data["email"] == "new@example.com"
 
 
 def test_login_is_throttled(api):
@@ -141,9 +157,16 @@ def test_password_reset(api):
     assert len(mail.outbox) == 1
     code = re.search(r"\d{8}", mail.outbox[0].body).group()
     confirm = {"email": "new@example.com", "password": "autre-phrase-solide-9"}
+    # Étape 1 : le code est vérifié sans être consommé.
+    assert post(api, "auth/password-reset/check", email="new@example.com", code="x").status_code == 400
+    assert post(api, "auth/password-reset/check", email="new@example.com", code=code).status_code == 204
+    # Étape 2 : nouveau mot de passe, sans connexion automatique.
     assert post(api, "auth/password-reset/confirm", **confirm, code="x").status_code == 400
-    assert post(api, "auth/password-reset/confirm", **confirm, code=code).status_code == 200
+    done = post(api, "auth/password-reset/confirm", **confirm, code=code)
+    assert done.status_code == 204 and not done.data
     assert post(api, "auth/password-reset/confirm", **confirm, code=code).status_code == 400
+    cache.clear()  # Limite de 10 essais par minute atteinte par ce test.
+    assert post(api, "auth/login", email="new@example.com", password="autre-phrase-solide-9").status_code == 200
     assert me(old["access"]).status_code == 401
     assert post(api, "auth/refresh", refresh=old["refresh"]).status_code == 401
 

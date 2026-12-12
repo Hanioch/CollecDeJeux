@@ -67,11 +67,6 @@ class VerifyView(views.VerifyView):
         return with_cookie(super().post(request))
 
 
-class ResetConfirmView(views.ResetConfirmView):
-    def post(self, request):
-        return with_cookie(super().post(request))
-
-
 class RefreshView(views.RefreshView):
     def post(self, request, *args, **kwargs):
         serializer = RefreshSerializer(data={"refresh": request.COOKIES.get(COOKIE, "")})

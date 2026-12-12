@@ -27,4 +27,6 @@ def exception_handler(error, context):
     # Codes que les apps reconnaissent pour afficher le bon écran.
     if response is not None and (isinstance(error, CatalogUnavailable) or getattr(error, "expose_code", False)):
         response.data["code"] = error.default_code
+        if email := getattr(error, "email", None):
+            response.data["email"] = email
     return response

@@ -16,13 +16,17 @@ struct SignInView: View {
     @State private var submission = Submission()
     @State private var nonce = ""
     @State private var showsReset = false
+    /// Message après un nouveau mot de passe.
+    @State private var notice: String?
     /// Adresse à confirmer : l'écran demande alors le code reçu par e-mail.
     @State private var verifying: String?
     @FocusState private var focus: Field?
     @ScaledMetric private var appleHeight: CGFloat = 48
 
     private var canSend: Bool {
-        email.contains("@") && !password.isEmpty && !submission.isSending
+        // Connexion : e-mail ou pseudo. Inscription : une vraie adresse.
+        (mode == .signIn ? email.trimmingCharacters(in: .whitespaces).count >= 3 : email.contains("@"))
+            && !password.isEmpty && !submission.isSending
             && (mode == .signIn || Handle.problem(Handle.normalize(handle)) == nil)
     }
     private var actionTitle: String { mode == .signIn ? "Me connecter" : "Créer mon compte" }
@@ -62,9 +66,10 @@ struct SignInView: View {
                 SegmentedChoice(
                     options: [(Mode.signIn, "Connexion"), (.register, "Inscription")], selection: $mode
                 )
-                FormField(label: "E-mail") {
+                FormField(label: mode == .signIn ? "E-mail ou pseudo" : "E-mail") {
                     TextField("", text: $email)
                         .emailField()
+                        .keyboardType(mode == .signIn ? .default : .emailAddress)
                         .focused($focus, equals: .email)
                         .submitLabel(.next)
                         .onSubmit { focus = .password }
@@ -83,6 +88,8 @@ struct SignInView: View {
                 }
                 if let error = submission.error {
                     Text(error).textStyle(.body, color: .wish)
+                } else if let notice, mode == .signIn {
+                    Text(notice).textStyle(.body, color: .collection)
                 }
                 Button(actionTitle, action: send)
                     .buttonStyle(FilledButtonStyle())
@@ -101,7 +108,18 @@ struct SignInView: View {
         .scrollDismissesKeyboard(.interactively)
         .flatScroll()
         .onChange(of: mode) { submission.error = nil }
-        .sheet(isPresented: $showsReset) { PasswordResetView(email: email) }
+        .sheet(isPresented: $showsReset) {
+            // Adresse déjà tapée (pas un pseudo) : on la reprend.
+            PasswordResetView(email: email.contains("@") ? email : "") { address in
+                // Pas de connexion automatique : l'adresse est pré-remplie, il reste le mot de passe.
+                email = address
+                password = ""
+                mode = .signIn
+                submission.error = nil
+                notice = "Mot de passe changé. Connecte-toi avec le nouveau."
+                focus = .password
+            }
+        }
     }
 
     private func send() {
@@ -114,9 +132,10 @@ struct SignInView: View {
                     try await session.register(email: email, password: password, handle: Handle.normalize(handle))
                     verifying = session.clean(email)
                 }
-            } catch APIError.emailUnverified {
+            } catch APIError.emailUnverified(let address) {
                 // Bon mot de passe, adresse jamais confirmée : un code vient de partir.
-                verifying = session.clean(email)
+                // Le serveur donne l'adresse, la personne a pu taper son pseudo.
+                verifying = address.isEmpty ? session.clean(email) : address
             }
         }
     }
@@ -155,6 +174,8 @@ private struct VerifyEmailView: View {
     let back: () -> Void
     @Environment(Session.self) private var session
     @State private var code = ""
+    /// Un code vient de partir à l'ouverture : pas de nouvel envoi avant une minute.
+    @State private var sentAt: Date? = .now
     @State private var notice: String?
     @State private var submission = Submission()
 
@@ -181,14 +202,14 @@ private struct VerifyEmailView: View {
                 Button("Confirmer", action: send)
                     .buttonStyle(FilledButtonStyle())
                     .disabled(!canSend)
-                Button("Renvoyer le code") {
+                ResendButton(sentAt: sentAt, isSending: submission.isSending) {
                     submission.run {
                         try await session.resendVerification(email: email)
-                        notice = "Un nouveau code est parti, s'il s'est écoulé plus d'une minute depuis le précédent."
+                        sentAt = .now
+                        code = ""
+                        notice = "Un nouveau code vient de partir."
                     }
                 }
-                .buttonStyle(LinkButtonStyle())
-                .frame(maxWidth: .infinity)
                 Button("Retour", action: back)
                     .buttonStyle(LinkButtonStyle())
                     .frame(maxWidth: .infinity)

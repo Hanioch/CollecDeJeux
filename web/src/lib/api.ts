@@ -53,7 +53,8 @@ async function errorFrom(response: Response): Promise<ApiError> {
   if (body && typeof body === "object") {
     for (const [key, value] of Object.entries(body as Record<string, unknown>)) {
       const text = Array.isArray(value) ? String(value[0]) : typeof value === "string" ? value : "";
-      if (!text || key === "code") continue;
+      // « code » en texte seul est un identifiant technique ; en liste, c'est l'erreur du champ « code ».
+      if (!text || (key === "code" && !Array.isArray(value))) continue;
       if (key === "detail" || key === "non_field_errors") message ||= text;
       else fields[key] = text;
     }

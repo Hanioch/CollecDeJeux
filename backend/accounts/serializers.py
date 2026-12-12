@@ -68,16 +68,28 @@ class EmailUnverified(APIException):
     default_code = "email_unverified"
     expose_code = True
 
+    def __init__(self, email):
+        super().__init__()
+        # L'app en a besoin pour l'écran du code, même si la personne a tapé son pseudo.
+        self.email = email
+
 
 class LoginSerializer(TokenObtainPairSerializer):
+    """Connexion par e-mail ou par pseudo (unique lui aussi). Le champ s'appelle « email » pour les deux."""
+
     # La traduction française de simplejwt ne couvre pas ce message.
-    default_error_messages = {"no_active_account": "E-mail ou mot de passe incorrect."}
+    default_error_messages = {"no_active_account": "E-mail, pseudo ou mot de passe incorrect."}
 
     def validate(self, attrs):
-        data = super().validate({**attrs, "email": attrs["email"].strip().lower()})
+        login = attrs["email"].strip().lower()
+        if "@" not in login or login.startswith("@"):
+            # « @pseudo » ou « pseudo » : on retrouve l'adresse du compte.
+            user = User.objects.filter(handle=handles.normalize(login)).only("email").first()
+            login = user.email if user else login
+        data = super().validate({**attrs, "email": login})
         if not self.user.email_verified:
             services.send_verification_code(self.user)
-            raise EmailUnverified()
+            raise EmailUnverified(self.user.email)
         return data
 
 
@@ -110,6 +122,11 @@ class VerifySerializer(serializers.Serializer):
 
 class ResendSerializer(serializers.Serializer):
     email = LowerEmailField()
+
+
+class ResetCheckSerializer(serializers.Serializer):
+    email = LowerEmailField()
+    code = serializers.CharField(max_length=20)
 
 
 class ResetConfirmSerializer(serializers.Serializer):
