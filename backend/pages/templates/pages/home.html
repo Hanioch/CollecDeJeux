@@ -1,12 +1,221 @@
 {% extends "pages/base.html" %}
+{% block page_class %} page-wide{% endblock %}
+{% block style %}
+.page-wide { max-width: 72rem; }
+:root { --wish: #FF6B6B; --review: #F5C451; --raised: #161A20; }
+
+/* Accroche */
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 3rem; align-items: center; padding: 2.5rem 0 4rem; }
+.eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--link); font-weight: 700; font-size: 0.95rem; margin-bottom: 1rem; }
+.eyebrow::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 2px; background: var(--wish); }
+.hero h1 { font-size: clamp(2.3rem, 5vw, 3.6rem); line-height: 1.05; letter-spacing: -0.025em; margin-bottom: 1.25rem; }
+.hero h1 em { font-style: normal; color: var(--link); }
+.hero .lead { font-size: 1.2rem; max-width: 34rem; margin-bottom: 2rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; }
+.cta {
+  display: inline-flex; align-items: center; gap: 0.75rem; padding: 1.05rem 1.75rem; border-radius: 16px;
+  background: var(--link); color: var(--background); font-size: 1.15rem; font-weight: 800; text-decoration: none;
+  box-shadow: 0 10px 40px -10px rgb(140 180 255 / 55%); transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.cta:hover { text-decoration: none; transform: translateY(-2px); box-shadow: 0 16px 48px -12px rgb(140 180 255 / 70%); }
+.cta svg { width: 1.2rem; height: 1.2rem; }
+.soon { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--secondary); font-weight: 600; font-size: 0.95rem; }
+.soon svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
+.facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 2rem; padding: 0; list-style: none; color: var(--secondary); font-size: 0.95rem; }
+.facts li { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.facts li::before { content: ""; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--link); }
+
+/* Téléphone dessiné : l'étagère de la Collection */
+.stage { position: relative; display: grid; place-items: center; }
+.stage::before {
+  content: ""; position: absolute; inset: 8% 4%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(140 180 255 / 22%), transparent), radial-gradient(closest-side at 70% 75%, rgb(255 107 107 / 16%), transparent);
+  filter: blur(20px);
+}
+.phone {
+  position: relative; width: min(100%, 20rem); aspect-ratio: 9 / 18.5; border-radius: 2.6rem; padding: 0.7rem;
+  background: #1B1F26; box-shadow: 0 0 0 1px #2A303A, 0 40px 80px -30px rgb(0 0 0 / 80%); transform: rotate(-3deg);
+}
+.screen { height: 100%; border-radius: 2rem; background: var(--background); overflow: hidden; padding: 2.2rem 0.9rem 0; position: relative; }
+.screen::before { content: ""; position: absolute; top: 0.6rem; left: 50%; width: 5.5rem; height: 1.4rem; transform: translateX(-50%); border-radius: 1rem; background: #000; }
+.s-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.7rem; }
+.s-title { font-weight: 800; font-size: 1.35rem; letter-spacing: -0.01em; }
+.s-heart { position: relative; color: var(--wish); width: 1.3rem; height: 1.3rem; }
+.s-heart b { position: absolute; top: -0.45rem; right: -0.6rem; min-width: 1.05rem; height: 1.05rem; padding: 0 0.25rem; border-radius: 1rem; background: var(--wish); color: var(--background); font-size: 0.6rem; line-height: 1.05rem; text-align: center; font-weight: 800; }
+.s-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.3rem; margin-bottom: 0.8rem; }
+.s-tabs span { border-radius: 0.55rem; background: var(--raised); padding: 0.35rem 0 0.3rem; text-align: center; font-size: 0.55rem; color: var(--secondary); line-height: 1.25; }
+.s-tabs span b { display: block; font-size: 0.8rem; color: var(--text); }
+.s-tabs span.on { background: var(--link); color: var(--background); }
+.s-tabs span.on b { color: var(--background); }
+.s-chips { display: flex; gap: 0.3rem; margin-bottom: 0.8rem; }
+.s-chips span { font-size: 0.55rem; font-weight: 700; padding: 0.25rem 0.55rem; border-radius: 1rem; background: var(--raised); color: var(--text); }
+.s-chips span.on { background: var(--link); color: var(--background); }
+.shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 0.45rem; }
+.shelf .plank { grid-column: 1 / -1; height: 0.22rem; background: var(--line); margin: 0 -0.9rem 0.7rem; }
+.box { border-radius: 0.4rem; overflow: hidden; aspect-ratio: 0.68; display: flex; flex-direction: column; box-shadow: 0 6px 14px -8px rgb(0 0 0 / 80%); }
+.box i { font-style: normal; font-size: 0.42rem; font-weight: 800; padding: 0.15rem 0.3rem; color: #fff; white-space: nowrap; overflow: hidden; }
+.box u { flex: 1; text-decoration: none; }
+.sw i { background: #D7000F; } .ps i { background: #00439C; } .xb i { background: #107C10; } .pc i { background: #17181B; }
+.c1 u { background: linear-gradient(160deg, #FFB25B, #E2523C 55%, #6B1E3A); }
+.c2 u { background: linear-gradient(170deg, #9BE3FF, #3C7BD6 50%, #1E2A6B); }
+.c3 u { background: linear-gradient(150deg, #C8F08F, #3E9B5B 55%, #123A2E); }
+.c4 u { background: linear-gradient(165deg, #F7D9FF, #A86BE0 50%, #3A1F6B); }
+.c5 u { background: linear-gradient(155deg, #FFE7A3, #E0A03C 50%, #5A3214); }
+.c6 u { background: linear-gradient(175deg, #8FF0E3, #2F9DA8 55%, #10364A); }
+.c7 u { background: linear-gradient(160deg, #FF9EB5, #D64C7A 55%, #4A1430); }
+.c8 u { background: linear-gradient(150deg, #B9C6FF, #5B6BD6 55%, #1B1F55); }
+.c9 u { background: linear-gradient(170deg, #FFD0A3, #F07A3C 55%, #5A1E14); }
+
+/* Fonctionnalités */
+.section { padding: 4rem 0 0; }
+.section > h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); line-height: 1.15; letter-spacing: -0.015em; margin: 0 0 0.75rem; max-width: 38rem; }
+.section > .lead { max-width: 38rem; margin-bottom: 2rem; }
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.feature { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 1.5rem; }
+.feature .icon { width: 2.6rem; height: 2.6rem; border-radius: 12px; display: grid; place-items: center; margin-bottom: 1rem; }
+.feature .icon svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.feature h3 { font-size: 1.1rem; margin: 0 0 0.4rem; }
+.feature p { color: var(--secondary); margin: 0; font-size: 0.98rem; }
+.blue { color: var(--link); background: rgb(140 180 255 / 12%); }
+.red { color: var(--wish); background: rgb(255 107 107 / 12%); }
+.gold { color: var(--review); background: rgb(245 196 81 / 12%); }
+
+/* Partout */
+.everywhere { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.place { border-radius: 18px; padding: 1.75rem; background: linear-gradient(160deg, var(--surface), var(--background)); border: 1px solid var(--line); }
+.place h3 { font-size: 1.25rem; margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.6rem; }
+.place h3 svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: var(--link); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.place p { color: var(--secondary); margin: 0; }
+
+/* Dernier appel */
+.final {
+  margin-top: 4rem; border-radius: 24px; padding: 3rem 2rem; text-align: center; border: 1px solid var(--line);
+  background: radial-gradient(120% 140% at 50% 0%, rgb(140 180 255 / 16%), transparent 60%), var(--surface);
+}
+.final h2 { font-size: clamp(1.6rem, 3.5vw, 2.2rem); margin: 0 0 0.6rem; letter-spacing: -0.015em; }
+.final p { color: var(--secondary); margin: 0 auto 1.75rem; max-width: 30rem; }
+
+@media (max-width: 56rem) {
+  .hero { grid-template-columns: 1fr; gap: 2.5rem; padding-top: 1.5rem; }
+  .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 36rem) {
+  .features, .everywhere { grid-template-columns: 1fr; }
+  .cta { width: 100%; justify-content: center; }
+  .phone { width: min(100%, 17rem); }
+  .final { padding: 2.25rem 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) { .cta { transition: none; } .cta:hover { transform: none; } }
+{% endblock %}
+
 {% block content %}
-<h1>Ta collection de jeux vidéo, rangée comme sur une étagère.</h1>
-<p class="lead">Collessio est une app iPhone gratuite pour noter les jeux que tu possèdes, ceux que tu veux et ceux qui sortent bientôt.</p>
-<ul>
-  <li>Cherche un jeu et ajoute-le, sur la console de ton choix, en physique ou en digital.</li>
-  <li>Suis ce que tu as fini, ce qui est en cours et ce qui t'attend.</li>
-  <li>Garde une liste d'envies et vois les sorties à venir de tes studios et consoles.</li>
-  <li>Retrouve ta collection hors ligne, et sur tous tes iPhone.</li>
-</ul>
-<p>L'app arrive bientôt sur l'App Store.</p>
+<section class="hero">
+  <div>
+    <p class="eyebrow">Gratuit, sans publicité</p>
+    <h1>Ta collection de jeux vidéo, <em>rangée comme sur une étagère.</em></h1>
+    <p class="lead">Note les jeux que tu possèdes, ceux qui te font envie et ceux qui sortent bientôt. Sur ton ordinateur et ton téléphone dès maintenant, et bientôt sur iPhone.</p>
+    <div class="actions">
+      <a class="cta" href="/app/">
+        Accéder à l'app web
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <span class="soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>
+        Bientôt sur l'App Store
+      </span>
+    </div>
+    <ul class="facts">
+      <li>Gratuit</li>
+      <li>Sans publicité</li>
+      <li>Synchronisé partout</li>
+    </ul>
+  </div>
+
+  <div class="stage" aria-hidden="true">
+    <div class="phone">
+      <div class="screen">
+        <div class="s-top">
+          <span class="s-title">Collection</span>
+          <span class="s-heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3.1 4.5 6.9 4.5c2.1 0 3.6 1.1 5.1 3 1.5-1.9 3-3 5.1-3 3.8 0 6 3.9 4.5 7.3C19.5 16.4 12 21 12 21z"/></svg><b>7</b></span>
+        </div>
+        <div class="s-tabs"><span class="on"><b>42</b>Tout</span><span><b>27</b>Finis</span><span><b>4</b>En cours</span><span><b>11</b>À faire</span></div>
+        <div class="s-chips"><span class="on">Toutes</span><span>Switch</span><span>PS5</span><span>PC</span></div>
+        <div class="shelf">
+          <div class="box sw c1"><i>Nintendo Switch</i><u></u></div>
+          <div class="box ps c2"><i>PlayStation 5</i><u></u></div>
+          <div class="box pc c3"><i>PC</i><u></u></div>
+          <div class="plank"></div>
+          <div class="box xb c4"><i>Xbox Series X|S</i><u></u></div>
+          <div class="box sw c5"><i>Nintendo Switch</i><u></u></div>
+          <div class="box ps c6"><i>PlayStation 5</i><u></u></div>
+          <div class="plank"></div>
+          <div class="box pc c7"><i>PC</i><u></u></div>
+          <div class="box sw c8"><i>Nintendo Switch</i><u></u></div>
+          <div class="box ps c9"><i>PlayStation 5</i><u></u></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="features">
+  <h2 id="features">Tout ce qu'il faut pour suivre tes jeux.</h2>
+  <p class="lead">Une seule app pour ce que tu possèdes, ce que tu veux et ce que tu penses de chaque jeu.</p>
+  <div class="features">
+    <article class="feature">
+      <div class="icon blue"><svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-.8 3 15.6-3.5.8z"/></svg></div>
+      <h3>Ta collection en étagère</h3>
+      <p>Chaque jeu avec sa jaquette et sa console, en physique ou en digital. Filtre par statut ou par console.</p>
+    </article>
+    <article class="feature">
+      <div class="icon red"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.3-8.9-8.5C1.7 8.3 3.8 5 7.2 5c2 0 3.4 1 4.8 2.8C13.4 6 14.8 5 16.8 5c3.4 0 5.5 3.3 4.1 6.5C19 15.7 12 20 12 20z"/></svg></div>
+      <h3>Ta liste d'envies</h3>
+      <p>Garde de côté les jeux qui te tentent. Quand tu en ajoutes un à ta collection, il quitte tes envies.</p>
+    </article>
+    <article class="feature">
+      <div class="icon blue"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+      <h3>Les sorties à venir</h3>
+      <p>Un planning des prochains jeux de tes consoles et de tes studios préférés.</p>
+    </article>
+    <article class="feature">
+      <div class="icon gold"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></div>
+      <h3>Avis, Top et tier lists</h3>
+      <p>Note tes jeux, range ton Top 10 et classe-les dans des tier lists, par glisser-déposer.</p>
+    </article>
+    <article class="feature">
+      <div class="icon gold"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></div>
+      <h3>Tes statistiques</h3>
+      <p>Jeux finis, consoles, genres préférés : ta collection en chiffres.</p>
+    </article>
+    <article class="feature">
+      <div class="icon red"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></div>
+      <h3>Ton profil à partager</h3>
+      <p>Si tu le veux, un profil public avec tes avis, tes tier lists et ta collection, à partager d'un lien.</p>
+    </article>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="everywhere">
+  <h2 id="everywhere">Sur le web et sur l'iPhone, la même collection.</h2>
+  <p class="lead">Un seul compte : tout se synchronise.</p>
+  <div class="everywhere">
+    <div class="place">
+      <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>L'app web</h3>
+      <p>Disponible dès maintenant dans ton navigateur, sur ordinateur, tablette ou téléphone. Rien à installer.</p>
+    </div>
+    <div class="place">
+      <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>L'app iPhone</h3>
+      <p>Bientôt sur l'App Store, avec ta collection hors ligne et les boîtes de jeux en 3D.</p>
+    </div>
+  </div>
+</section>
+
+<section class="final" aria-labelledby="start">
+  <h2 id="start">Range ta collection dès aujourd'hui.</h2>
+  <p>Crée ton compte en quelques secondes et ajoute ton premier jeu.</p>
+  <a class="cta" href="/app/">
+    Accéder à l'app web
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  </a>
+</section>
 {% endblock %}
