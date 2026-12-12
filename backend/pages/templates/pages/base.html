@@ -17,8 +17,10 @@
 * { box-sizing: border-box; }
 html { background: var(--background); color: var(--text); font: 500 17px/1.6 Manrope, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 body { margin: 0; }
-.page { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+/* En-tête et pied de page : même largeur sur toutes les pages. Le texte, lui, reste en colonne étroite. */
+.bar { max-width: 72rem; margin: 0 auto; padding: 0 1.25rem; }
+.page { max-width: 42rem; margin: 0 auto; padding: 0 1.25rem 4rem; }
+header .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-top: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
 header .logo svg { display: block; height: 1.75rem; width: auto; }
 nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 nav a { color: var(--secondary); text-decoration: none; font-weight: 600; padding: 0.3rem 0; }
@@ -44,15 +46,15 @@ strong { font-weight: 700; }
 .updated { color: var(--secondary); font-size: 0.9rem; }
 .card { background: var(--surface); border-radius: 12px; padding: 1.25rem 1.25rem 0.25rem; margin: 1.5rem 0; }
 .danger { color: var(--danger); font-weight: 700; }
-footer { margin-top: 4rem; padding-top: 1.25rem; border-top: 1px solid var(--line); color: var(--secondary); font-size: 0.9rem; }
+footer .bar { margin-top: 0; padding-top: 1.25rem; padding-bottom: 2rem; border-top: 1px solid var(--line); color: var(--secondary); font-size: 0.9rem; }
 footer p { margin: 0; }
 @media (max-width: 30rem) { h1 { font-size: 1.65rem; } }
 {% block style %}{% endblock %}
 </style>
 </head>
 <body>
-<div class="page{% block page_class %}{% endblock %}">
 <header>
+<div class="bar">
   <a class="logo" href="{% url 'home' %}" aria-label="Collessio, accueil"><svg role="img" aria-label="Collessio" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 585.8 88"><g transform="translate(-8 -6)"><path fill="#8CB4FF" d="M8 10.5A2.5 2.5 0 0 1 10.5 8L67.5 8A2.5 2.5 0 0 1 70 10.5L70 29.5A2.5 2.5 0 0 1 67.5 32L36.5 32A2.5 2.5 0 0 0 34 34.5L34 65.5A2.5 2.5 0 0 0 36.5 68L67.5 68A2.5 2.5 0 0 1 70 70.5L70 89.5A2.5 2.5 0 0 1 67.5 92L10.5 92A2.5 2.5 0 0 1 8 89.5z"/><path fill="#FF6B6B" d="M62 40.5A2.5 2.5 0 0 1 64.5 38L83.5 38A2.5 2.5 0 0 1 86 40.5L86 59.5A2.5 2.5 0 0 1 83.5 62L64.5 62A2.5 2.5 0 0 1 62 59.5z"/><path fill="#FFFFFF" d="M146.63 93.71Q137.03 93.71 130.17 89.43Q123.31 85.14 119.66 77.77Q116 70.4 116 61.14Q116 51.77 119.8 44.4Q123.6 37.03 130.51 32.8Q137.43 28.57 146.86 28.57Q157.77 28.57 165.17 34.09Q172.57 39.6 174.63 49.14L159.09 53.26Q157.71 48.46 154.31 45.77Q150.91 43.09 146.63 43.09Q141.71 43.09 138.57 45.46Q135.43 47.83 133.94 51.91Q132.46 56 132.46 61.14Q132.46 69.2 136.03 74.2Q139.6 79.2 146.63 79.2Q151.89 79.2 154.63 76.8Q157.37 74.4 158.74 69.94L174.63 73.26Q172 83.09 164.69 88.4Q157.37 93.71 146.63 93.71ZM210.33 93.71Q201.01 93.71 193.99 89.54Q186.96 85.37 183.04 78.03Q179.13 70.69 179.13 61.14Q179.13 51.49 183.13 44.14Q187.13 36.8 194.16 32.69Q201.19 28.57 210.33 28.57Q219.64 28.57 226.7 32.74Q233.76 36.91 237.7 44.26Q241.64 51.6 241.64 61.14Q241.64 70.74 237.67 78.09Q233.7 85.43 226.64 89.57Q219.59 93.71 210.33 93.71ZM210.33 79.2Q217.81 79.2 221.5 74.14Q225.19 69.09 225.19 61.14Q225.19 52.91 221.44 48Q217.7 43.09 210.33 43.09Q205.24 43.09 201.99 45.37Q198.73 47.66 197.16 51.71Q195.59 55.77 195.59 61.14Q195.59 69.43 199.33 74.31Q203.07 79.2 210.33 79.2ZM252.86 92V8H268.4V92ZM285.19 92V8H300.73V92ZM344.06 93.71Q334.57 93.71 327.34 89.63Q320.11 85.54 316.03 78.37Q311.94 71.2 311.94 61.94Q311.94 51.83 315.94 44.34Q319.94 36.86 326.97 32.71Q334 28.57 343.14 28.57Q352.86 28.57 359.66 33.14Q366.46 37.71 369.71 46Q372.97 54.29 372 65.49H356.63V59.77Q356.63 50.34 353.63 46.2Q350.63 42.06 343.83 42.06Q335.89 42.06 332.14 46.89Q328.4 51.71 328.4 61.14Q328.4 69.77 332.14 74.49Q335.89 79.2 343.14 79.2Q347.71 79.2 350.97 77.2Q354.23 75.2 355.94 71.43L371.49 75.89Q368 84.34 360.49 89.03Q352.97 93.71 344.06 93.71ZM323.6 65.49V53.94H364.51V65.49ZM406.47 93.71Q394.81 93.71 387.64 88.43Q380.47 83.14 378.93 73.49L394.81 71.09Q395.79 75.43 399.13 77.89Q402.47 80.34 407.61 80.34Q411.84 80.34 414.13 78.71Q416.41 77.09 416.41 74.17Q416.41 72.34 415.5 71.23Q414.59 70.11 411.41 69.03Q408.24 67.94 401.56 66.17Q394.01 64.23 389.5 61.83Q384.99 59.43 382.99 56.09Q380.99 52.74 380.99 48Q380.99 42.06 384.01 37.69Q387.04 33.31 392.56 30.94Q398.07 28.57 405.56 28.57Q412.81 28.57 418.41 30.8Q424.01 33.03 427.47 37.14Q430.93 41.26 431.73 46.86L415.84 49.71Q415.44 46.29 412.87 44.29Q410.3 42.29 405.9 41.94Q401.61 41.66 399.01 43.09Q396.41 44.51 396.41 47.2Q396.41 48.8 397.53 49.89Q398.64 50.97 402.16 52.11Q405.67 53.26 412.87 55.09Q419.9 56.91 424.16 59.34Q428.41 61.77 430.36 65.17Q432.3 68.57 432.3 73.37Q432.3 82.86 425.44 88.29Q418.59 93.71 406.47 93.71ZM466.99 93.71Q455.33 93.71 448.16 88.43Q440.99 83.14 439.44 73.49L455.33 71.09Q456.3 75.43 459.64 77.89Q462.99 80.34 468.13 80.34Q472.36 80.34 474.64 78.71Q476.93 77.09 476.93 74.17Q476.93 72.34 476.01 71.23Q475.1 70.11 471.93 69.03Q468.76 67.94 462.07 66.17Q454.53 64.23 450.01 61.83Q445.5 59.43 443.5 56.09Q441.5 52.74 441.5 48Q441.5 42.06 444.53 37.69Q447.56 33.31 453.07 30.94Q458.59 28.57 466.07 28.57Q473.33 28.57 478.93 30.8Q484.53 33.03 487.99 37.14Q491.44 41.26 492.24 46.86L476.36 49.71Q475.96 46.29 473.39 44.29Q470.81 42.29 466.41 41.94Q462.13 41.66 459.53 43.09Q456.93 44.51 456.93 47.2Q456.93 48.8 458.04 49.89Q459.16 50.97 462.67 52.11Q466.19 53.26 473.39 55.09Q480.41 56.91 484.67 59.34Q488.93 61.77 490.87 65.17Q492.81 68.57 492.81 73.37Q492.81 82.86 485.96 88.29Q479.1 93.71 466.99 93.71ZM504.53 92V30.29H520.07V92ZM562.49 93.71Q553.17 93.71 546.14 89.54Q539.11 85.37 535.2 78.03Q531.29 70.69 531.29 61.14Q531.29 51.49 535.29 44.14Q539.29 36.8 546.31 32.69Q553.34 28.57 562.49 28.57Q571.8 28.57 578.86 32.74Q585.91 36.91 589.86 44.26Q593.8 51.6 593.8 61.14Q593.8 70.74 589.83 78.09Q585.86 85.43 578.8 89.57Q571.74 93.71 562.49 93.71ZM562.49 79.2Q569.97 79.2 573.66 74.14Q577.34 69.09 577.34 61.14Q577.34 52.91 573.6 48Q569.86 43.09 562.49 43.09Q557.4 43.09 554.14 45.37Q550.89 47.66 549.31 51.71Q547.74 55.77 547.74 61.14Q547.74 69.43 551.49 74.31Q555.23 79.2 562.49 79.2Z"/><path fill="#FF6B6B" d="M504.157 9.8A1.8 1.8 0 0 1 505.957 8L518.643 8A1.8 1.8 0 0 1 520.443 9.8L520.443 22.4857A1.8 1.8 0 0 1 518.643 24.2857L505.957 24.2857A1.8 1.8 0 0 1 504.157 22.4857z"/></g></svg></a>
   <div class="header-end">
   <nav aria-label="Pages">
@@ -64,13 +66,17 @@ footer p { margin: 0; }
   </nav>
   <a class="open-app" href="/app/">Ouvrir l'app web</a>
   </div>
+</div>
 </header>
+<div class="page{% block page_class %}{% endblock %}">
 <main>
 {% block content %}{% endblock %}
 </main>
-<footer>
-  <p>Collessio est gratuite, sans publicité et sans usage commercial. Données : <a href="https://www.igdb.com">IGDB.com</a>.</p>
-</footer>
 </div>
+<footer>
+<div class="bar">
+  <p>Collessio est gratuite, sans publicité et sans usage commercial. Données : <a href="https://www.igdb.com">IGDB.com</a>.</p>
+</div>
+</footer>
 </body>
 </html>
