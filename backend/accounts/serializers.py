@@ -70,6 +70,9 @@ class EmailUnverified(APIException):
 
 
 class LoginSerializer(TokenObtainPairSerializer):
+    # La traduction française de simplejwt ne couvre pas ce message.
+    default_error_messages = {"no_active_account": "E-mail ou mot de passe incorrect."}
+
     def validate(self, attrs):
         data = super().validate({**attrs, "email": attrs["email"].strip().lower()})
         if not self.user.email_verified:

@@ -52,7 +52,8 @@ def test_register_login_refresh_logout(api):
     created = register(api, "New@Example.com")
     assert me(created.data["access"]).data["email"] == "new@example.com"
     assert post(api, "auth/register", email="new@example.COM", password=PASSWORD).status_code == 400
-    assert post(api, "auth/login", email="NEW@example.com", password="faux").status_code == 401
+    refused = post(api, "auth/login", email="NEW@example.com", password="faux")
+    assert refused.status_code == 401 and refused.data["detail"] == "E-mail ou mot de passe incorrect."
     login = post(api, "auth/login", email="NEW@example.com", password=PASSWORD)
     refreshed = post(api, "auth/refresh", refresh=login.data["refresh"])
     assert me(refreshed.data["access"]).status_code == 200
