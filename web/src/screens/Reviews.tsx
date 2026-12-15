@@ -15,16 +15,9 @@ type Mode = "notes" | "tier";
 export function Reviews() {
   const [params, setParams] = useSearchParams();
   const mode: Mode = params.get("mode") === "tier" ? "tier" : "notes";
-  const reviews = useReviews();
-  const [picks, setPicks] = useState(false);
-  const [rated, setRated] = useState<Game | null>(null);
   return (
     <div className="screen">
-      <ScreenHeader title="Mes avis">
-        <button className="icon-btn review-add" onClick={() => setPicks(true)} aria-label="Nouvel avis">
-          <Plus size={24} />
-        </button>
-      </ScreenHeader>
+      <ScreenHeader title="Mes avis" />
       <div className="content-narrow stack" style={{ gap: 20 }}>
         <Segmented
           options={[
@@ -37,16 +30,6 @@ export function Reviews() {
         />
         {mode === "notes" ? <Notes /> : <TierListsSection />}
       </div>
-      {picks && (
-        <GamePicker
-          reviews={reviews.data ?? []}
-          onPick={(game) => (setPicks(false), setRated(game))}
-          onClose={() => setPicks(false)}
-        />
-      )}
-      {rated && (
-        <ReviewForm game={rated} existing={reviews.data?.find((r) => r.game.id === rated.id)} onClose={() => setRated(null)} />
-      )}
     </div>
   );
 }
@@ -145,36 +128,55 @@ export function topOf(reviews: Review[]) {
 function Notes() {
   const reviews = useReviews();
   const [editsTop, setEditsTop] = useState(false);
+  const [picks, setPicks] = useState(false);
+  const [rated, setRated] = useState<Game | null>(null);
   if (reviews.error) return <LoadFailure message={reviews.error.message} retry={() => reviews.refetch()} />;
   if (!reviews.data) return <Loading />;
-  if (!reviews.data.length)
-    return <EmptyState title="Aucun avis pour l'instant" message="Touche + pour noter un jeu de ta collection." />;
 
   const top = topOf(reviews.data);
   const ranked = [...reviews.data].sort(byScore);
   const places = positions(ranked);
   return (
     <div className="stack" style={{ gap: 28 }}>
-      <section className="stack" style={{ gap: 8 }}>
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <h2 className="title">Mon Top</h2>
-          <button className="link" onClick={() => setEditsTop(true)} aria-label={top.length ? "Modifier mon Top" : "Composer mon Top"}>
-            {top.length ? "Modifier" : "Composer"}
-          </button>
-        </div>
-        {top.length === 0 ? (
-          <p className="secondary" style={{ margin: 0 }}>Range tes {TOP_SIZE} jeux préférés dans l'ordre que tu veux.</p>
-        ) : (
-          top.map((review) => <ReviewRow key={review.id} review={review} position={review.top_rank ?? 0} />)
-        )}
-      </section>
-      <section className="stack" style={{ gap: 8 }}>
-        <h2 className="title">Classement par note</h2>
-        {ranked.map((review, i) => (
-          <ReviewRow key={review.id} review={review} position={places[i]} />
-        ))}
-      </section>
-      {editsTop && <TopEditor reviews={reviews.data} initial={top} onClose={() => setEditsTop(false)} />}
+      <button className="btn-filled review btn-block" onClick={() => setPicks(true)}>
+        <Plus size={18} aria-hidden /> Nouvel avis
+      </button>
+      {picks && (
+        <GamePicker
+          reviews={reviews.data}
+          onPick={(game) => (setPicks(false), setRated(game))}
+          onClose={() => setPicks(false)}
+        />
+      )}
+      {rated && (
+        <ReviewForm game={rated} existing={reviews.data.find((r) => r.game.id === rated.id)} onClose={() => setRated(null)} />
+      )}
+      {reviews.data.length === 0 ? (
+        <EmptyState title="Aucun avis pour l'instant" message="Choisis un jeu de ta collection pour lui donner une note." />
+      ) : (
+        <>
+          <section className="stack" style={{ gap: 8 }}>
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <h2 className="title">Mon Top</h2>
+              <button className="link" onClick={() => setEditsTop(true)} aria-label={top.length ? "Modifier mon Top" : "Composer mon Top"}>
+                {top.length ? "Modifier" : "Composer"}
+              </button>
+            </div>
+            {top.length === 0 ? (
+              <p className="secondary" style={{ margin: 0 }}>Range tes {TOP_SIZE} jeux préférés dans l'ordre que tu veux.</p>
+            ) : (
+              top.map((review) => <ReviewRow key={review.id} review={review} position={review.top_rank ?? 0} />)
+            )}
+          </section>
+          <section className="stack" style={{ gap: 8 }}>
+            <h2 className="title">Classement par note</h2>
+            {ranked.map((review, i) => (
+              <ReviewRow key={review.id} review={review} position={places[i]} />
+            ))}
+          </section>
+          {editsTop && <TopEditor reviews={reviews.data} initial={top} onClose={() => setEditsTop(false)} />}
+        </>
+      )}
     </div>
   );
 }

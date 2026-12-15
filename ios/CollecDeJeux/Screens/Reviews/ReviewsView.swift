@@ -17,7 +17,7 @@ struct ReviewsView: View {
     @State private var ratedGame: Game?
 
     var body: some View {
-        Screen("Mes avis", action: AnyView(addButton)) {
+        Screen("Mes avis") {
             SegmentedChoice(options: Mode.allCases.map { ($0, $0.rawValue) }, selection: $mode)
         } content: {
             switch mode {
@@ -41,38 +41,28 @@ struct ReviewsView: View {
         }
     }
 
-    private var addButton: some View {
-        Button { picksGame = true } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 22, weight: .medium))
-                .foregroundStyle(Color.review)
-                .frame(width: Spacing.touchTarget, height: Spacing.touchTarget)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Nouvel avis")
-    }
-
     @ViewBuilder private var content: some View {
-        if library.reviews.isEmpty {
-            ScrollView {
-                if let error = library.loadError {
-                    LoadFailure(message: error) { Task { await library.load() } }
-                } else if !library.hasLoaded {
-                    ProgressView().tint(.textSecondary).frame(maxWidth: .infinity).padding(24)
-                } else {
-                    EmptyState(
-                        icon: "star",
-                        title: "Aucun avis pour l'instant",
-                        message: "Touche + pour noter un jeu de ta collection."
-                    )
-                }
-            }
-        } else {
-            ScrollView {
+        ScrollView {
+            if let error = library.loadError, library.reviews.isEmpty {
+                LoadFailure(message: error) { Task { await library.load() } }
+            } else if !library.hasLoaded, library.reviews.isEmpty {
+                ProgressView().tint(.textSecondary).frame(maxWidth: .infinity).padding(24)
+            } else {
                 VStack(alignment: .leading, spacing: 28) {
-                    topSection
-                    rankingSection
+                    Button { picksGame = true } label: {
+                        Label("Nouvel avis", systemImage: "plus")
+                    }
+                    .buttonStyle(FilledButtonStyle(tint: .review))
+                    if library.reviews.isEmpty {
+                        EmptyState(
+                            icon: "star",
+                            title: "Aucun avis pour l'instant",
+                            message: "Choisis un jeu de ta collection pour lui donner une note."
+                        )
+                    } else {
+                        topSection
+                        rankingSection
+                    }
                 }
                 .padding(.horizontal, Spacing.gutter)
                 .padding(.bottom, Spacing.gutter)
