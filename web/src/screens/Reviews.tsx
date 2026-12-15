@@ -1,12 +1,12 @@
-import { ArrowDown, ArrowUp, CirclePlus, X } from "lucide-react";
-import { useState } from "react";
+import { ArrowDown, ArrowUp, CirclePlus, Plus, Search as SearchIcon, X } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { EmptyState } from "../components/GameList";
 import { ScreenHeader } from "../components/Layout";
 import { Cover, Dialog, LoadFailure, Loading, Segmented } from "../components/ui";
-import { useReviews, useSetTop } from "../lib/library";
-import { byScore, TOP_SIZE, type Review } from "../lib/types";
-import { ScoreBadge } from "./GameForms";
+import { ownedGames, useCollection, useReviews, useSetTop } from "../lib/library";
+import { byScore, TOP_SIZE, type Game, type Review } from "../lib/types";
+import { ReviewForm, ScoreBadge } from "./GameForms";
 import { TierListsSection } from "./TierLists";
 
 type Mode = "notes" | "tier";
@@ -15,9 +15,16 @@ type Mode = "notes" | "tier";
 export function Reviews() {
   const [params, setParams] = useSearchParams();
   const mode: Mode = params.get("mode") === "tier" ? "tier" : "notes";
+  const reviews = useReviews();
+  const [picks, setPicks] = useState(false);
+  const [rated, setRated] = useState<Game | null>(null);
   return (
     <div className="screen">
-      <ScreenHeader title="Mes avis" />
+      <ScreenHeader title="Mes avis">
+        <button className="icon-btn review-add" onClick={() => setPicks(true)} aria-label="Nouvel avis">
+          <Plus size={24} />
+        </button>
+      </ScreenHeader>
       <div className="content-narrow stack" style={{ gap: 20 }}>
         <Segmented
           options={[
@@ -30,7 +37,95 @@ export function Reviews() {
         />
         {mode === "notes" ? <Notes /> : <TierListsSection />}
       </div>
+      {picks && (
+        <GamePicker
+          reviews={reviews.data ?? []}
+          onPick={(game) => (setPicks(false), setRated(game))}
+          onClose={() => setPicks(false)}
+        />
+      )}
+      {rated && (
+        <ReviewForm game={rated} existing={reviews.data?.find((r) => r.game.id === rated.id)} onClose={() => setRated(null)} />
+      )}
     </div>
+  );
+}
+
+/** Au-delà, la liste des jeux à noter a une recherche. */
+const SEARCH_FROM = 10;
+
+/** Choix du jeu à noter : ceux pas encore notés d'abord, puis ceux qu'on peut re-noter. */
+function GamePicker({ reviews, onPick, onClose }: { reviews: Review[]; onPick: (game: Game) => void; onClose: () => void }) {
+  const collection = useCollection();
+  const owned = useMemo(() => ownedGames(collection.data ?? []).sort((a, b) => a.name.localeCompare(b.name, "fr")), [collection.data]);
+  const [query, setQuery] = useState("");
+  const scores = new Map(reviews.map((r) => [r.game.id, r.score]));
+  const needle = query.trim().toLocaleLowerCase("fr");
+  const visible = owned.filter((g) => !needle || g.name.toLocaleLowerCase("fr").includes(needle));
+  const toRate = visible.filter((g) => !scores.has(g.id));
+  const alreadyRated = visible.filter((g) => scores.has(g.id));
+
+  const list = (games: Game[]) => (
+    <div className="card stack" style={{ gap: 0, padding: "4px 10px" }}>
+      {games.map((game) => {
+        const score = scores.get(game.id);
+        return (
+          <button
+            key={game.id}
+            className="top-line"
+            onClick={() => onPick(game)}
+            aria-label={score === undefined ? `Noter ${game.name}` : `Modifier mon avis sur ${game.name}, ${score} sur 20`}
+          >
+            <div style={{ width: 36, flex: "none" }}>
+              <Cover game={game} size="cover_small_2x" />
+            </div>
+            <span className="headline spacer clamp2" style={{ textAlign: "left" }}>{game.name}</span>
+            {score !== undefined && <ScoreBadge score={score} />}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <Dialog title="Quel jeu noter ?" onClose={onClose}>
+      {collection.error ? (
+        <LoadFailure message={collection.error.message} retry={() => collection.refetch()} />
+      ) : !collection.data ? (
+        <Loading />
+      ) : owned.length === 0 ? (
+        <p className="secondary">Ajoute d'abord des jeux à ta collection pour pouvoir les noter.</p>
+      ) : (
+        <div className="stack" style={{ gap: 16 }}>
+          {owned.length > SEARCH_FROM && (
+            <label className="search-field">
+              <SearchIcon size={18} className="secondary" aria-hidden />
+              <input
+                type="text"
+                placeholder="Rechercher dans ma collection"
+                aria-label="Rechercher dans ma collection"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                autoFocus
+              />
+            </label>
+          )}
+          {visible.length === 0 && <p className="secondary" style={{ textAlign: "center" }}>Aucun jeu ne correspond.</p>}
+          {toRate.length > 0 && (
+            <section className="stack" style={{ gap: 8 }}>
+              <span className="caption secondary">À noter</span>
+              {list(toRate)}
+            </section>
+          )}
+          {alreadyRated.length > 0 && (
+            <section className="stack" style={{ gap: 8 }}>
+              <span className="caption secondary">Déjà notés</span>
+              {list(alreadyRated)}
+            </section>
+          )}
+        </div>
+      )}
+    </Dialog>
   );
 }
 
@@ -53,7 +148,7 @@ function Notes() {
   if (reviews.error) return <LoadFailure message={reviews.error.message} retry={() => reviews.refetch()} />;
   if (!reviews.data) return <Loading />;
   if (!reviews.data.length)
-    return <EmptyState title="Aucun avis pour l'instant" message="Ouvre un jeu de ta collection et choisis « Noter ce jeu »." />;
+    return <EmptyState title="Aucun avis pour l'instant" message="Touche + pour noter un jeu de ta collection." />;
 
   const top = topOf(reviews.data);
   const ranked = [...reviews.data].sort(byScore);

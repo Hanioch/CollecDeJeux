@@ -11,9 +11,13 @@ struct ReviewsView: View {
     @SceneStorage("reviewsMode") private var mode = Mode.notes
     @State private var editsTop = false
     @State private var openedTierList: TierListRoute?
+    @State private var picksGame = false
+    /// Jeu choisi dans la liste : sa fiche de note s'ouvre une fois la liste fermée.
+    @State private var pickedGame: Game?
+    @State private var ratedGame: Game?
 
     var body: some View {
-        Screen("Mes avis") {
+        Screen("Mes avis", action: AnyView(addButton)) {
             SegmentedChoice(options: Mode.allCases.map { ($0, $0.rawValue) }, selection: $mode)
         } content: {
             switch mode {
@@ -26,6 +30,27 @@ struct ReviewsView: View {
         .navigationDestination(for: TierListRoute.self) { TierListView(id: $0.id) }
         .navigationDestination(item: $openedTierList) { TierListView(id: $0.id) }
         .sheet(isPresented: $editsTop) { TopEditor(top: library.top) }
+        .sheet(isPresented: $picksGame, onDismiss: {
+            ratedGame = pickedGame
+            pickedGame = nil
+        }) {
+            ReviewGamePicker { pickedGame = $0 }
+        }
+        .sheet(item: $ratedGame) { game in
+            ReviewForm(game: game, existing: library.review(of: game))
+        }
+    }
+
+    private var addButton: some View {
+        Button { picksGame = true } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(Color.review)
+                .frame(width: Spacing.touchTarget, height: Spacing.touchTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Nouvel avis")
     }
 
     @ViewBuilder private var content: some View {
@@ -39,7 +64,7 @@ struct ReviewsView: View {
                     EmptyState(
                         icon: "star",
                         title: "Aucun avis pour l'instant",
-                        message: "Ouvre un jeu de ta collection et touche « Noter ce jeu »."
+                        message: "Touche + pour noter un jeu de ta collection."
                     )
                 }
             }
